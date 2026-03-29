@@ -401,7 +401,11 @@ async def get_user_guides(user: dict = Depends(get_current_user)):
 
 @api_router.get("/wardrobe/guides/{guide_id}")
 async def get_guide(guide_id: str, user: dict = Depends(get_current_user)):
-    guide = await db.wardrobe_guides.find_one({"_id": ObjectId(guide_id), "user_id": user["_id"]})
+    try:
+        oid = ObjectId(guide_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Guide not found")
+    guide = await db.wardrobe_guides.find_one({"_id": oid, "user_id": user["_id"]})
     if not guide:
         raise HTTPException(status_code=404, detail="Guide not found")
     return {
@@ -414,7 +418,11 @@ async def get_guide(guide_id: str, user: dict = Depends(get_current_user)):
 
 @api_router.delete("/wardrobe/guides/{guide_id}")
 async def delete_guide(guide_id: str, user: dict = Depends(get_current_user)):
-    result = await db.wardrobe_guides.delete_one({"_id": ObjectId(guide_id), "user_id": user["_id"]})
+    try:
+        oid = ObjectId(guide_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Guide not found")
+    result = await db.wardrobe_guides.delete_one({"_id": oid, "user_id": user["_id"]})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Guide not found")
     return {"message": "Guide deleted"}
@@ -452,7 +460,11 @@ async def get_outfit_history(user: dict = Depends(get_current_user)):
 
 @api_router.get("/outfit/{outfit_id}")
 async def get_outfit(outfit_id: str, user: dict = Depends(get_current_user)):
-    outfit = await db.outfits.find_one({"_id": ObjectId(outfit_id), "user_id": user["_id"]})
+    try:
+        oid = ObjectId(outfit_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Outfit not found")
+    outfit = await db.outfits.find_one({"_id": oid, "user_id": user["_id"]})
     if not outfit:
         raise HTTPException(status_code=404, detail="Outfit not found")
     return {
@@ -488,7 +500,11 @@ class LuxuryPDF(FPDF):
 
 @api_router.get("/wardrobe/guides/{guide_id}/pdf")
 async def download_guide_pdf(guide_id: str, user: dict = Depends(get_current_user)):
-    guide = await db.wardrobe_guides.find_one({"_id": ObjectId(guide_id), "user_id": user["_id"]})
+    try:
+        oid = ObjectId(guide_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Guide not found")
+    guide = await db.wardrobe_guides.find_one({"_id": oid, "user_id": user["_id"]})
     if not guide:
         raise HTTPException(status_code=404, detail="Guide not found")
     
