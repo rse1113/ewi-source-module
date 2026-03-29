@@ -5,7 +5,8 @@ import axios from 'axios';
 import { 
   Plus, FileText, Shirt, LogOut, User, ArrowRight, 
   Calendar, Trash2, ChevronRight, Briefcase, Clock,
-  Zap, Sun, Cloud, CloudRain, Snowflake, Loader2, X, Thermometer
+  Zap, Sun, Cloud, CloudRain, Snowflake, Loader2, X, Thermometer,
+  Settings, Archive
 } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
@@ -319,10 +320,26 @@ const DashboardPage = () => {
           <Link to="/" className="flex items-center gap-2">
             <h1 className="font-outfit text-xl font-light tracking-tight text-[#f5f5f5]">EWI</h1>
           </Link>
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2 text-[#a3a3a3]">
+          <div className="flex items-center gap-4">
+            <Link 
+              to="/closet" 
+              className="text-[#737373] hover:text-[#f5f5f5] transition-colors flex items-center gap-1 text-sm"
+              data-testid="nav-closet"
+            >
+              <Archive size={16} />
+              <span className="hidden sm:inline">Closet</span>
+            </Link>
+            <Link 
+              to="/profile" 
+              className="text-[#737373] hover:text-[#f5f5f5] transition-colors flex items-center gap-1 text-sm"
+              data-testid="nav-profile"
+            >
+              <Settings size={16} />
+              <span className="hidden sm:inline">Settings</span>
+            </Link>
+            <div className="flex items-center gap-2 text-[#a3a3a3] border-l border-[#262626] pl-4">
               <User size={16} />
-              <span className="text-sm">{user?.name}</span>
+              <span className="text-sm hidden sm:inline">{user?.name}</span>
             </div>
             <button 
               onClick={handleLogout}
@@ -350,7 +367,7 @@ const DashboardPage = () => {
         </div>
 
         {/* Quick Actions */}
-        <div className="grid md:grid-cols-2 gap-6 mb-12 animate-fade-in-delay-2">
+        <div className="grid md:grid-cols-3 gap-6 mb-12 animate-fade-in-delay-2">
           <Link 
             to="/wardrobe-generator"
             className="luxury-card hover:border-[#404040] transition-all duration-300 group"
@@ -359,11 +376,11 @@ const DashboardPage = () => {
             <div className="flex items-start justify-between">
               <div>
                 <FileText className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
-                <h3 className="font-outfit text-xl font-light text-[#f5f5f5] mb-2">
-                  Generate Wardrobe System
+                <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
+                  Wardrobe System
                 </h3>
                 <p className="text-[#737373] text-sm">
-                  Create a comprehensive 30-piece executive wardrobe guide
+                  Generate a 30-piece executive wardrobe guide
                 </p>
               </div>
               <ArrowRight className="text-[#737373] group-hover:text-[#f5f5f5] group-hover:translate-x-1 transition-all" size={20} />
@@ -378,11 +395,30 @@ const DashboardPage = () => {
             <div className="flex items-start justify-between">
               <div>
                 <Shirt className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
-                <h3 className="font-outfit text-xl font-light text-[#f5f5f5] mb-2">
-                  Daily Outfit Engine
+                <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
+                  Outfit Engine
                 </h3>
                 <p className="text-[#737373] text-sm">
-                  Generate complete outfit recommendations for any occasion
+                  AI-powered outfit recommendations
+                </p>
+              </div>
+              <ArrowRight className="text-[#737373] group-hover:text-[#f5f5f5] group-hover:translate-x-1 transition-all" size={20} />
+            </div>
+          </Link>
+
+          <Link 
+            to="/closet"
+            className="luxury-card hover:border-[#404040] transition-all duration-300 group"
+            data-testid="quick-action-closet"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <Archive className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
+                <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
+                  Digital Closet
+                </h3>
+                <p className="text-[#737373] text-sm">
+                  Manage your wardrobe items
                 </p>
               </div>
               <ArrowRight className="text-[#737373] group-hover:text-[#f5f5f5] group-hover:translate-x-1 transition-all" size={20} />

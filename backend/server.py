@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
 load_dotenv()
 
-from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends, File, UploadFile, Query, Header
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
@@ -19,6 +19,7 @@ from bson import ObjectId
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from emergentintegrations.llm.openai.image_generation import OpenAIImageGeneration
 import base64
+import requests
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -30,6 +31,60 @@ ROOT_DIR = Path(__file__).parent
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+
+# Object Storage Configuration
+STORAGE_URL = "https://integrations.emergentagent.com/objstore/api/v1/storage"
+APP_NAME = "ewi-wardrobe"
+storage_key = None
+
+def init_storage():
+    """Initialize object storage - call once at startup"""
+    global storage_key
+    if storage_key:
+        return storage_key
+    emergent_key = os.environ.get("EMERGENT_LLM_KEY")
+    if not emergent_key:
+        logger.warning("EMERGENT_LLM_KEY not set - storage disabled")
+        return None
+    try:
+        resp = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": emergent_key}, timeout=30)
+        resp.raise_for_status()
+        storage_key = resp.json()["storage_key"]
+        logger.info("Object storage initialized successfully")
+        return storage_key
+    except Exception as e:
+        logger.error(f"Failed to initialize storage: {e}")
+        return None
+
+def put_object(path: str, data: bytes, content_type: str) -> dict:
+    """Upload file to object storage"""
+    key = init_storage()
+    if not key:
+        raise HTTPException(status_code=503, detail="Storage not available")
+    resp = requests.put(
+        f"{STORAGE_URL}/objects/{path}",
+        headers={"X-Storage-Key": key, "Content-Type": content_type},
+        data=data, timeout=120
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+def get_object(path: str) -> tuple:
+    """Download file from object storage"""
+    key = init_storage()
+    if not key:
+        raise HTTPException(status_code=503, detail="Storage not available")
+    resp = requests.get(
+        f"{STORAGE_URL}/objects/{path}",
+        headers={"X-Storage-Key": key}, timeout=60
+    )
+    resp.raise_for_status()
+    return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
+
+MIME_TYPES = {
+    "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",
+    "gif": "image/gif", "webp": "image/webp"
+}
 
 # JWT Configuration
 JWT_ALGORITHM = "HS256"
@@ -131,6 +186,30 @@ class OutfitResponse(BaseModel):
     outfit_content: dict
     created_at: datetime
 
+class UserPreferencesUpdate(BaseModel):
+    name: Optional[str] = None
+    temp_unit: Optional[str] = None  # 'C' or 'F'
+    default_formality: Optional[int] = None
+    default_dress_code: Optional[str] = None
+
+class ClosetItemCreate(BaseModel):
+    name: str
+    item_type: str  # suit, shirt, trousers, shoes, accessories, outerwear
+    color: str
+    formality: int = Field(ge=1, le=10)
+    season: Optional[str] = None  # summer, winter, all-season
+    brand: Optional[str] = None
+    notes: Optional[str] = None
+
+class ClosetItemUpdate(BaseModel):
+    name: Optional[str] = None
+    item_type: Optional[str] = None
+    color: Optional[str] = None
+    formality: Optional[int] = None
+    season: Optional[str] = None
+    brand: Optional[str] = None
+    notes: Optional[str] = None
+
 # ============== Auth Endpoints ==============
 
 @api_router.post("/auth/register")
@@ -220,6 +299,245 @@ async def refresh_token(request: Request, response: Response):
         return {"message": "Token refreshed"}
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
+
+# ============== User Profile Endpoints ==============
+
+@api_router.get("/user/profile")
+async def get_user_profile(user: dict = Depends(get_current_user)):
+    """Get user profile with preferences"""
+    user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    preferences = user_doc.get("preferences", {})
+    return {
+        "id": str(user_doc["_id"]),
+        "email": user_doc["email"],
+        "name": user_doc["name"],
+        "role": user_doc["role"],
+        "preferences": {
+            "temp_unit": preferences.get("temp_unit", "C"),
+            "default_formality": preferences.get("default_formality", 7),
+            "default_dress_code": preferences.get("default_dress_code", "Business Professional")
+        },
+        "created_at": user_doc["created_at"].isoformat() if isinstance(user_doc["created_at"], datetime) else user_doc["created_at"]
+    }
+
+@api_router.put("/user/profile")
+async def update_user_profile(updates: UserPreferencesUpdate, user: dict = Depends(get_current_user)):
+    """Update user profile and preferences"""
+    update_doc = {}
+    
+    if updates.name:
+        update_doc["name"] = updates.name
+    
+    preferences_updates = {}
+    if updates.temp_unit and updates.temp_unit in ["C", "F"]:
+        preferences_updates["preferences.temp_unit"] = updates.temp_unit
+    if updates.default_formality and 1 <= updates.default_formality <= 10:
+        preferences_updates["preferences.default_formality"] = updates.default_formality
+    if updates.default_dress_code:
+        preferences_updates["preferences.default_dress_code"] = updates.default_dress_code
+    
+    if update_doc or preferences_updates:
+        await db.users.update_one(
+            {"_id": ObjectId(user["_id"])},
+            {"$set": {**update_doc, **preferences_updates}}
+        )
+    
+    return await get_user_profile(user)
+
+# ============== Digital Closet Endpoints ==============
+
+@api_router.post("/closet/items")
+async def create_closet_item(
+    item: ClosetItemCreate,
+    user: dict = Depends(get_current_user)
+):
+    """Create a new closet item"""
+    item_doc = {
+        "user_id": user["_id"],
+        "name": item.name,
+        "item_type": item.item_type,
+        "color": item.color,
+        "formality": item.formality,
+        "season": item.season or "all-season",
+        "brand": item.brand,
+        "notes": item.notes,
+        "image_path": None,
+        "created_at": datetime.now(timezone.utc)
+    }
+    result = await db.closet_items.insert_one(item_doc)
+    
+    return {
+        "id": str(result.inserted_id),
+        **{k: v for k, v in item_doc.items() if k != "_id" and k != "user_id"},
+        "created_at": item_doc["created_at"].isoformat()
+    }
+
+@api_router.post("/closet/items/{item_id}/image")
+async def upload_closet_item_image(
+    item_id: str,
+    file: UploadFile = File(...),
+    user: dict = Depends(get_current_user)
+):
+    """Upload an image for a closet item"""
+    try:
+        oid = ObjectId(item_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    item = await db.closet_items.find_one({"_id": oid, "user_id": user["_id"]})
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    # Validate file type
+    ext = file.filename.split(".")[-1].lower() if "." in file.filename else ""
+    if ext not in MIME_TYPES:
+        raise HTTPException(status_code=400, detail="Invalid file type. Allowed: jpg, jpeg, png, gif, webp")
+    
+    # Upload to storage
+    path = f"{APP_NAME}/closet/{user['_id']}/{uuid.uuid4()}.{ext}"
+    data = await file.read()
+    
+    if len(data) > 5 * 1024 * 1024:  # 5MB limit
+        raise HTTPException(status_code=400, detail="File too large. Max 5MB")
+    
+    result = put_object(path, data, MIME_TYPES[ext])
+    
+    # Update item with image path
+    await db.closet_items.update_one(
+        {"_id": oid},
+        {"$set": {"image_path": result["path"]}}
+    )
+    
+    return {"image_path": result["path"]}
+
+@api_router.get("/closet/items/{item_id}/image")
+async def get_closet_item_image(
+    item_id: str,
+    user: dict = Depends(get_current_user)
+):
+    """Get image for a closet item"""
+    try:
+        oid = ObjectId(item_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    item = await db.closet_items.find_one({"_id": oid, "user_id": user["_id"]})
+    if not item or not item.get("image_path"):
+        raise HTTPException(status_code=404, detail="Image not found")
+    
+    data, content_type = get_object(item["image_path"])
+    return Response(content=data, media_type=content_type)
+
+@api_router.get("/closet/items")
+async def get_closet_items(
+    item_type: Optional[str] = None,
+    color: Optional[str] = None,
+    user: dict = Depends(get_current_user)
+):
+    """Get all closet items for user, optionally filtered"""
+    query = {"user_id": user["_id"]}
+    if item_type:
+        query["item_type"] = item_type
+    if color:
+        query["color"] = {"$regex": color, "$options": "i"}
+    
+    items = await db.closet_items.find(query).sort("created_at", -1).to_list(500)
+    
+    return [{
+        "id": str(item["_id"]),
+        "name": item["name"],
+        "item_type": item["item_type"],
+        "color": item["color"],
+        "formality": item["formality"],
+        "season": item.get("season", "all-season"),
+        "brand": item.get("brand"),
+        "notes": item.get("notes"),
+        "has_image": bool(item.get("image_path")),
+        "created_at": item["created_at"].isoformat() if isinstance(item["created_at"], datetime) else item["created_at"]
+    } for item in items]
+
+@api_router.get("/closet/items/{item_id}")
+async def get_closet_item(item_id: str, user: dict = Depends(get_current_user)):
+    """Get a single closet item"""
+    try:
+        oid = ObjectId(item_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    item = await db.closet_items.find_one({"_id": oid, "user_id": user["_id"]})
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    return {
+        "id": str(item["_id"]),
+        "name": item["name"],
+        "item_type": item["item_type"],
+        "color": item["color"],
+        "formality": item["formality"],
+        "season": item.get("season", "all-season"),
+        "brand": item.get("brand"),
+        "notes": item.get("notes"),
+        "has_image": bool(item.get("image_path")),
+        "created_at": item["created_at"].isoformat() if isinstance(item["created_at"], datetime) else item["created_at"]
+    }
+
+@api_router.put("/closet/items/{item_id}")
+async def update_closet_item(
+    item_id: str,
+    updates: ClosetItemUpdate,
+    user: dict = Depends(get_current_user)
+):
+    """Update a closet item"""
+    try:
+        oid = ObjectId(item_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    item = await db.closet_items.find_one({"_id": oid, "user_id": user["_id"]})
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    update_doc = {}
+    for field, value in updates.model_dump(exclude_none=True).items():
+        update_doc[field] = value
+    
+    if update_doc:
+        await db.closet_items.update_one({"_id": oid}, {"$set": update_doc})
+    
+    return await get_closet_item(item_id, user)
+
+@api_router.delete("/closet/items/{item_id}")
+async def delete_closet_item(item_id: str, user: dict = Depends(get_current_user)):
+    """Delete a closet item"""
+    try:
+        oid = ObjectId(item_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    result = await db.closet_items.delete_one({"_id": oid, "user_id": user["_id"]})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    return {"message": "Item deleted"}
+
+@api_router.get("/closet/stats")
+async def get_closet_stats(user: dict = Depends(get_current_user)):
+    """Get closet statistics"""
+    pipeline = [
+        {"$match": {"user_id": user["_id"]}},
+        {"$group": {"_id": "$item_type", "count": {"$sum": 1}}}
+    ]
+    type_counts = await db.closet_items.aggregate(pipeline).to_list(100)
+    
+    total = await db.closet_items.count_documents({"user_id": user["_id"]})
+    
+    return {
+        "total_items": total,
+        "by_type": {item["_id"]: item["count"] for item in type_counts}
+    }
 
 # ============== AI Generation ==============
 
@@ -674,11 +992,19 @@ app.add_middleware(
 # Startup event
 @app.on_event("startup")
 async def startup():
+    # Initialize object storage
+    try:
+        init_storage()
+    except Exception as e:
+        logger.warning(f"Storage init skipped: {e}")
+    
     # Create indexes
     await db.users.create_index("email", unique=True)
     await db.login_attempts.create_index("identifier")
     await db.wardrobe_guides.create_index("user_id")
     await db.outfits.create_index("user_id")
+    await db.closet_items.create_index("user_id")
+    await db.closet_items.create_index([("user_id", 1), ("item_type", 1)])
     
     # Seed admin
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@executivewardrobe.com")
@@ -691,6 +1017,7 @@ async def startup():
             "password_hash": hashed,
             "name": "Administrator",
             "role": "admin",
+            "preferences": {"temp_unit": "C", "default_formality": 7, "default_dress_code": "Business Professional"},
             "created_at": datetime.now(timezone.utc)
         })
         logger.info(f"Admin user created: {admin_email}")

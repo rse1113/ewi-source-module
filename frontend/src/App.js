@@ -12,6 +12,8 @@ import WardrobeGeneratorPage from './pages/WardrobeGeneratorPage';
 import GuideViewPage from './pages/GuideViewPage';
 import OutfitGeneratorPage from './pages/OutfitGeneratorPage';
 import OutfitViewPage from './pages/OutfitViewPage';
+import ProfilePage from './pages/ProfilePage';
+import ClosetPage from './pages/ClosetPage';
 
 import './index.css';
 
@@ -95,6 +97,16 @@ function AppRoutes() {
       <Route path="/outfit/:id" element={
         <ProtectedRoute>
           <OutfitViewPage />
+        </ProtectedRoute>
+      } />
+      <Route path="/profile" element={
+        <ProtectedRoute>
+          <ProfilePage />
+        </ProtectedRoute>
+      } />
+      <Route path="/closet" element={
+        <ProtectedRoute>
+          <ClosetPage />
         </ProtectedRoute>
       } />
       
