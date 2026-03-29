@@ -69,3 +69,31 @@ Build a luxury-grade application that generates custom corporate wardrobe system
 - New endpoint: POST /api/outfit/{id}/regenerate-image
 - outfit_image field (base64 PNG) added to outfit responses
 - Fixed PDF generation error handling for edge cases
+
+## Update - Jan 2026 (v1.2)
+### New Features Added
+
+**1. User Profile Page** (`/profile`)
+- Display name editing
+- Temperature unit preference (°C / °F) with visual toggle buttons
+- Default formality level slider (1-10)
+- Default dress code preference
+- Settings synced to localStorage and backend
+
+**2. Digital Closet** (`/closet`)
+- Create/Edit/Delete wardrobe items
+- Item properties: name, type, color, formality, season, brand, notes
+- Image upload for each item (using object storage)
+- Filter by item type and color
+- Stats overview showing count by item type
+- Image preview in grid cards
+
+**3. Dashboard Updates**
+- Added Closet and Settings navigation links in header
+- Added Digital Closet as third quick action card
+- Three-column layout for quick actions
+
+### Technical Updates
+- Object storage integration via Emergent integrations
+- New endpoints: /api/user/profile, /api/closet/*
+- Image upload with 5MB limit, supported formats: jpg, png, gif, webp
