@@ -1,0 +1,100 @@
+{
+  "theme": "dark",
+  "archetype": "Archetype 5 (Jewel & Luxury) - Modified for Matte Black/Charcoal/Stone",
+  "typography": {
+    "headings": {
+      "family": "Outfit, sans-serif",
+      "weights": ["300", "400", "500", "600"],
+      "tracking": "tracking-tight",
+      "notes": "Use Outfit for clean, modern luxury (Aileron-style) as requested. Do not use Inter for headings."
+    },
+    "body": {
+      "family": "Manrope, sans-serif",
+      "weights": ["400", "500"],
+      "tracking": "tracking-normal",
+      "notes": "Geometric body text that complements Outfit."
+    }
+  },
+  "colors": {
+    "background": {
+      "default": "#0a0a0a",
+      "surface": "#141414",
+      "surface_elevated": "#1a1a1a",
+      "overlay": "rgba(10, 10, 10, 0.7)"
+    },
+    "text": {
+      "primary": "#f5f5f5",
+      "secondary": "#a3a3a3",
+      "muted": "#737373",
+      "inverse": "#0a0a0a"
+    },
+    "border": {
+      "default": "#262626",
+      "subtle": "#1f1f1f",
+      "active": "#404040"
+    },
+    "primary": {
+      "default": "#e5e5e5",
+      "hover": "#f5f5f5",
+      "active": "#d4d4d4",
+      "foreground": "#0a0a0a"
+    }
+  },
+  "layout": {
+    "spacing": "Generous spacing philosophy (p-6, p-8, p-12). Bento layouts for marketing/dashboard overviews.",
+    "borders": "1px solid #262626 on cards and containers. No soft shadows. Sharp corners or very subtle rounding (max rounded-md).",
+    "grids": "Control Room Grid for Dashboard: grid-cols-1 md:grid-cols-3 lg:grid-cols-4 with gap-4 or gap-6.",
+    "containers": "Surfaces should mimic matte stone or charcoal. Use 'border-collapse' style or 1px subtle borders to define grid sections without heavy cards."
+  },
+  "motion": {
+    "hover": "Subtle border color change, or -translate-y-[1px] with text brightness increase.",
+    "transitions": "transition-all duration-300 ease-in-out for interactive elements."
+  },
+  "components": {
+    "buttons": "Flat, sharp corners (rounded-none or rounded-sm). Primary button: bg-[#e5e5e5] text-[#0a0a0a] hover:bg-white. Secondary button: bg-transparent border border-[#262626] text-[#e5e5e5] hover:bg-[#1a1a1a].",
+    "cards": "bg-[#141414] border border-[#262626] rounded-sm p-6 or p-8. Do not use default Shadcn heavy drop shadows.",
+    "inputs": "bg-[#0a0a0a] border border-[#262626] text-[#f5f5f5] rounded-sm focus:border-[#e5e5e5] focus:ring-0.",
+    "navigation": "Glassmorphism header: backdrop-blur-xl bg-[#0a0a0a]/80 border-b border-[#262626]."
+  },
+  "media": {
+    "hero_background": [
+      {
+        "url": "https://images.pexels.com/photos/18325786/pexels-photo-18325786.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Dark Carnico marble surface for hero background or large aesthetic sections.",
+        "category": "hero"
+      }
+    ],
+    "editorial_images": [
+      {
+        "url": "https://images.pexels.com/photos/35839968/pexels-photo-35839968.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Dramatic portrait of man in burgundy suit.",
+        "category": "editorial"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1769467304184-07ba20979243?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHw0fHxjaW5lbWF0aWMlMjBsdXh1cnklMjBjb3Jwb3JhdGUlMjBtZW5zd2VhciUyMHN1aXR8ZW58MHx8fHwxNzc0NzQzMjEwfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Man in stylish suit and gloves.",
+        "category": "editorial"
+      },
+      {
+        "url": "https://images.pexels.com/photos/9208556/pexels-photo-9208556.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Man in black suit sitting indoors, thoughtful.",
+        "category": "editorial"
+      }
+    ],
+    "textures": [
+      {
+        "url": "https://images.pexels.com/photos/36054397/pexels-photo-36054397.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Dark marble surface for card or section backgrounds.",
+        "category": "texture"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Install and use Outfit for headings and Manrope for body text (import via Google Fonts).",
+    "Implement a strict dark mode using the provided matte black (#0a0a0a) and charcoal (#141414) palette.",
+    "Use 1px solid borders (#262626) heavily instead of drop shadows to create a private banking, minimalist feel.",
+    "Ensure all interactive elements have data-testid attributes.",
+    "Do not use any generic Shadcn card defaults. Override Shadcn components to remove rounding and shadows, matching the high-end editorial aesthetic.",
+    "Use Lucide React for icons, keeping them minimal with 1px stroke widths where possible."
+  ]
+}
