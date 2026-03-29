@@ -4,10 +4,231 @@ import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import { 
   Plus, FileText, Shirt, LogOut, User, ArrowRight, 
-  Calendar, Trash2, ChevronRight, Briefcase, Clock
+  Calendar, Trash2, ChevronRight, Briefcase, Clock,
+  Zap, Sun, Cloud, CloudRain, Snowflake, Loader2, X
 } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
+
+const QUICK_OCCASIONS = [
+  { id: 'workday', label: 'Regular Workday', icon: Briefcase },
+  { id: 'client', label: 'Client Meeting', icon: User },
+  { id: 'travel', label: 'Travel Day', icon: ArrowRight },
+  { id: 'dinner', label: 'Business Dinner', icon: Calendar },
+];
+
+const QUICK_WEATHER = [
+  { id: 'warm', label: 'Warm', icon: Sun, value: 'Warm (20-30°C)' },
+  { id: 'mild', label: 'Mild', icon: Cloud, value: 'Mild (15-20°C)' },
+  { id: 'cool', label: 'Cool', icon: CloudRain, value: 'Cool (10-15°C)' },
+  { id: 'cold', label: 'Cold', icon: Snowflake, value: 'Cold (0-10°C)' },
+];
+
+const QuickOutfitWidget = ({ onOutfitGenerated }) => {
+  const [step, setStep] = useState(0); // 0: closed, 1: occasion, 2: weather, 3: loading, 4: result
+  const [occasion, setOccasion] = useState(null);
+  const [weather, setWeather] = useState(null);
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const reset = () => {
+    setStep(0);
+    setOccasion(null);
+    setWeather(null);
+    setResult(null);
+  };
+
+  const generateOutfit = async () => {
+    setStep(3);
+    setLoading(true);
+    
+    try {
+      const response = await axios.post(`${API_URL}/api/outfit/generate`, {
+        occasion: occasion.label,
+        weather: weather.value,
+        dress_code_level: 'Business Professional',
+        formality: 7,
+        color_preference: ''
+      }, { withCredentials: true });
+      
+      setResult(response.data);
+      setStep(4);
+      if (onOutfitGenerated) onOutfitGenerated();
+    } catch (err) {
+      console.error('Failed to generate', err);
+      reset();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOccasionSelect = (occ) => {
+    setOccasion(occ);
+    setStep(2);
+  };
+
+  const handleWeatherSelect = (w) => {
+    setWeather(w);
+    generateOutfit();
+  };
+
+  // Closed state - show CTA
+  if (step === 0) {
+    return (
+      <div 
+        className="luxury-card bg-gradient-to-br from-[#1a1a1a] to-[#141414] border-[#333] hover:border-[#404040] transition-all duration-300 cursor-pointer group"
+        onClick={() => setStep(1)}
+        data-testid="quick-outfit-widget"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-sm bg-[#262626] flex items-center justify-center group-hover:bg-[#333] transition-colors">
+              <Zap className="text-[#e5e5e5]" size={24} strokeWidth={1} />
+            </div>
+            <div>
+              <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-1">Quick Outfit</h3>
+              <p className="text-[#737373] text-sm">Get dressed in 10 seconds</p>
+            </div>
+          </div>
+          <ArrowRight className="text-[#737373] group-hover:text-[#f5f5f5] group-hover:translate-x-1 transition-all" size={20} />
+        </div>
+      </div>
+    );
+  }
+
+  // Step 1: Select Occasion
+  if (step === 1) {
+    return (
+      <div className="luxury-card bg-gradient-to-br from-[#1a1a1a] to-[#141414] border-[#333]" data-testid="quick-outfit-occasion">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <Zap className="text-[#e5e5e5]" size={20} />
+            <span className="font-outfit text-[#f5f5f5]">What's your day?</span>
+          </div>
+          <button onClick={reset} className="text-[#737373] hover:text-[#f5f5f5] transition-colors">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {QUICK_OCCASIONS.map((occ) => (
+            <button
+              key={occ.id}
+              onClick={() => handleOccasionSelect(occ)}
+              className="p-4 bg-[#0a0a0a] border border-[#262626] hover:border-[#404040] hover:bg-[#1a1a1a] transition-all duration-300 text-left group"
+              data-testid={`quick-occasion-${occ.id}`}
+            >
+              <occ.icon className="text-[#737373] group-hover:text-[#a3a3a3] mb-2" size={18} strokeWidth={1} />
+              <span className="text-[#a3a3a3] group-hover:text-[#f5f5f5] text-sm">{occ.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Step 2: Select Weather
+  if (step === 2) {
+    return (
+      <div className="luxury-card bg-gradient-to-br from-[#1a1a1a] to-[#141414] border-[#333]" data-testid="quick-outfit-weather">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <Zap className="text-[#e5e5e5]" size={20} />
+            <span className="font-outfit text-[#f5f5f5]">Weather today?</span>
+          </div>
+          <button onClick={reset} className="text-[#737373] hover:text-[#f5f5f5] transition-colors">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="grid grid-cols-4 gap-3">
+          {QUICK_WEATHER.map((w) => (
+            <button
+              key={w.id}
+              onClick={() => handleWeatherSelect(w)}
+              className="p-4 bg-[#0a0a0a] border border-[#262626] hover:border-[#404040] hover:bg-[#1a1a1a] transition-all duration-300 text-center group"
+              data-testid={`quick-weather-${w.id}`}
+            >
+              <w.icon className="text-[#737373] group-hover:text-[#a3a3a3] mx-auto mb-2" size={20} strokeWidth={1} />
+              <span className="text-[#a3a3a3] group-hover:text-[#f5f5f5] text-xs">{w.label}</span>
+            </button>
+          ))}
+        </div>
+        <p className="text-[#737373] text-xs mt-4 text-center">{occasion?.label}</p>
+      </div>
+    );
+  }
+
+  // Step 3: Loading
+  if (step === 3) {
+    return (
+      <div className="luxury-card bg-gradient-to-br from-[#1a1a1a] to-[#141414] border-[#333]" data-testid="quick-outfit-loading">
+        <div className="flex flex-col items-center justify-center py-8">
+          <Loader2 className="animate-spin text-[#a3a3a3] mb-4" size={32} />
+          <p className="text-[#a3a3a3] text-sm">Curating your outfit...</p>
+          <p className="text-[#737373] text-xs mt-1">{occasion?.label} · {weather?.label}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 4: Result
+  if (step === 4 && result) {
+    const outfit = result.outfit_content?.outfit;
+    return (
+      <div className="luxury-card bg-gradient-to-br from-[#1a1a1a] to-[#141414] border-[#333]" data-testid="quick-outfit-result">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <Zap className="text-[#e5e5e5]" size={20} />
+            <span className="font-outfit text-[#f5f5f5]">Today's Look</span>
+          </div>
+          <button onClick={reset} className="text-[#737373] hover:text-[#f5f5f5] transition-colors text-xs">
+            New outfit
+          </button>
+        </div>
+
+        {/* Outfit Image */}
+        {result.outfit_image && (
+          <div className="mb-4 rounded-sm overflow-hidden border border-[#262626]">
+            <img 
+              src={`data:image/png;base64,${result.outfit_image}`}
+              alt="Generated outfit"
+              className="w-full h-auto"
+              data-testid="quick-outfit-image"
+            />
+          </div>
+        )}
+        
+        <div className="space-y-3 mb-4">
+          {outfit && ['shirt', 'trousers', 'jacket', 'shoes'].map((key) => {
+            const item = outfit[key];
+            if (!item || item.item === 'null' || item.item === null) return null;
+            return (
+              <div key={key} className="flex items-center gap-3">
+                <span className="text-[#737373] text-xs uppercase w-16">{key}</span>
+                <span className="text-[#f5f5f5] text-sm flex-1">{item.item}</span>
+                {item.color && <span className="text-[#737373] text-xs">{item.color}</span>}
+              </div>
+            );
+          })}
+        </div>
+
+        {result.outfit_content?.why_it_works && (
+          <p className="text-[#737373] text-xs italic border-t border-[#262626] pt-3">
+            {result.outfit_content.why_it_works}
+          </p>
+        )}
+
+        <Link 
+          to={`/outfit/${result.id}`}
+          className="mt-4 block text-center text-[#a3a3a3] hover:text-[#f5f5f5] text-xs transition-colors"
+        >
+          View full details →
+        </Link>
+      </div>
+    );
+  }
+
+  return null;
+};
 
 const DashboardPage = () => {
   const { user, logout } = useAuth();
@@ -81,15 +302,20 @@ const DashboardPage = () => {
 
       <main className="max-w-7xl mx-auto px-6 py-12">
         {/* Welcome */}
-        <div className="mb-12 animate-fade-in" data-testid="welcome-section">
+        <div className="mb-8 animate-fade-in" data-testid="welcome-section">
           <h2 className="font-outfit text-3xl font-light text-[#f5f5f5] mb-2">
             Welcome back, {user?.name?.split(' ')[0]}
           </h2>
           <p className="text-[#737373]">Your executive wardrobe intelligence dashboard</p>
         </div>
 
+        {/* Quick Outfit Widget */}
+        <div className="mb-8 animate-fade-in-delay-1">
+          <QuickOutfitWidget onOutfitGenerated={fetchData} />
+        </div>
+
         {/* Quick Actions */}
-        <div className="grid md:grid-cols-2 gap-6 mb-12">
+        <div className="grid md:grid-cols-2 gap-6 mb-12 animate-fade-in-delay-2">
           <Link 
             to="/wardrobe-generator"
             className="luxury-card hover:border-[#404040] transition-all duration-300 group"

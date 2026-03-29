@@ -17,6 +17,8 @@ import jwt
 import secrets
 from bson import ObjectId
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from emergentintegrations.llm.openai.image_generation import OpenAIImageGeneration
+import base64
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -368,6 +370,45 @@ Return a JSON object with this exact structure:
         logger.error(f"Failed to parse AI response: {response}")
         return {"error": "Failed to generate outfit", "raw_response": response[:500]}
 
+async def generate_outfit_image(outfit_content: dict) -> Optional[str]:
+    """Generate an outfit visualization image using GPT Image 1"""
+    api_key = os.environ.get("EMERGENT_LLM_KEY")
+    if not api_key:
+        return None
+    
+    try:
+        outfit = outfit_content.get("outfit", {})
+        
+        # Build description from outfit items
+        items = []
+        if outfit.get("shirt") and outfit["shirt"].get("item"):
+            items.append(f"{outfit['shirt'].get('color', '')} {outfit['shirt']['item']}")
+        if outfit.get("trousers") and outfit["trousers"].get("item"):
+            items.append(f"{outfit['trousers'].get('color', '')} {outfit['trousers']['item']}")
+        if outfit.get("jacket") and outfit["jacket"].get("item") and outfit["jacket"]["item"] != "null":
+            items.append(f"{outfit['jacket'].get('color', '')} {outfit['jacket']['item']}")
+        if outfit.get("shoes") and outfit["shoes"].get("item"):
+            items.append(f"{outfit['shoes'].get('color', '')} {outfit['shoes']['item']}")
+        
+        outfit_desc = ", ".join(items)
+        
+        prompt = f"""Professional fashion photography of a complete men's executive outfit laid flat on a dark charcoal marble surface, shot from above. The outfit includes: {outfit_desc}. Minimalist luxury aesthetic, high-end editorial style, soft studio lighting, no mannequin or person, items arranged elegantly with space between them, dark moody background, magazine quality, 4K detail."""
+        
+        image_gen = OpenAIImageGeneration(api_key=api_key)
+        images = await image_gen.generate_images(
+            prompt=prompt,
+            model="gpt-image-1",
+            number_of_images=1
+        )
+        
+        if images and len(images) > 0:
+            image_base64 = base64.b64encode(images[0]).decode('utf-8')
+            return image_base64
+        return None
+    except Exception as e:
+        logger.error(f"Failed to generate outfit image: {e}")
+        return None
+
 # ============== Wardrobe Guide Endpoints ==============
 
 @api_router.post("/wardrobe/generate")
@@ -433,10 +474,14 @@ async def delete_guide(guide_id: str, user: dict = Depends(get_current_user)):
 async def create_outfit(input_data: OutfitInput, user: dict = Depends(get_current_user)):
     outfit_content = await generate_outfit(input_data)
     
+    # Generate outfit visualization image
+    outfit_image = await generate_outfit_image(outfit_content)
+    
     outfit_doc = {
         "user_id": user["_id"],
         "input_data": input_data.model_dump(),
         "outfit_content": outfit_content,
+        "outfit_image": outfit_image,
         "created_at": datetime.now(timezone.utc)
     }
     result = await db.outfits.insert_one(outfit_doc)
@@ -446,6 +491,7 @@ async def create_outfit(input_data: OutfitInput, user: dict = Depends(get_curren
         "user_id": user["_id"],
         "input_data": input_data.model_dump(),
         "outfit_content": outfit_content,
+        "outfit_image": outfit_image,
         "created_at": outfit_doc["created_at"].isoformat()
     }
 
@@ -472,8 +518,31 @@ async def get_outfit(outfit_id: str, user: dict = Depends(get_current_user)):
         "user_id": outfit["user_id"],
         "input_data": outfit["input_data"],
         "outfit_content": outfit["outfit_content"],
+        "outfit_image": outfit.get("outfit_image"),
         "created_at": outfit["created_at"].isoformat() if isinstance(outfit["created_at"], datetime) else outfit["created_at"]
     }
+
+# Endpoint to regenerate image for existing outfit
+@api_router.post("/outfit/{outfit_id}/regenerate-image")
+async def regenerate_outfit_image(outfit_id: str, user: dict = Depends(get_current_user)):
+    try:
+        oid = ObjectId(outfit_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Outfit not found")
+    outfit = await db.outfits.find_one({"_id": oid, "user_id": user["_id"]})
+    if not outfit:
+        raise HTTPException(status_code=404, detail="Outfit not found")
+    
+    # Generate new image
+    outfit_image = await generate_outfit_image(outfit["outfit_content"])
+    
+    # Update in database
+    await db.outfits.update_one(
+        {"_id": oid},
+        {"$set": {"outfit_image": outfit_image}}
+    )
+    
+    return {"outfit_image": outfit_image}
 
 # ============== PDF Generation ==============
 

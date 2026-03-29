@@ -189,8 +189,8 @@ class ExecutiveWardrobeAPITester:
             self.log("   ⚠️ Skipping PDF test - no guide ID available")
 
     def test_outfit_generation(self):
-        """Test outfit generation"""
-        self.log("\n=== OUTFIT GENERATION ===")
+        """Test outfit generation with image generation"""
+        self.log("\n=== OUTFIT GENERATION WITH IMAGES ===")
         
         outfit_data = {
             "occasion": "Client Meeting",
@@ -201,7 +201,7 @@ class ExecutiveWardrobeAPITester:
         }
         
         success, response = self.run_test(
-            "Generate Outfit", 
+            "Generate Outfit with Image", 
             "POST", 
             "outfit/generate", 
             200, 
@@ -220,18 +220,62 @@ class ExecutiveWardrobeAPITester:
                 self.log("   ✅ Outfit contains color logic")
             if 'why_it_works' in outfit_content:
                 self.log("   ✅ Outfit contains explanation")
+            
+            # NEW: Verify outfit_image field
+            outfit_image = response.get('outfit_image')
+            if outfit_image:
+                self.log("   ✅ Outfit contains outfit_image field")
+                if isinstance(outfit_image, str) and len(outfit_image) > 100:
+                    self.log("   ✅ Outfit image appears to be valid base64 data")
+                else:
+                    self.log("   ⚠️ Outfit image field present but may be invalid")
+            else:
+                self.log("   ❌ Outfit missing outfit_image field")
         
         # Test get outfit history
         self.run_test("Get Outfit History", "GET", "outfit/history", 200)
         
-        # Test get specific outfit
+        # Test get specific outfit with image
         if self.outfit_id:
-            self.run_test(
-                "Get Specific Outfit", 
+            success, response = self.run_test(
+                "Get Specific Outfit with Image", 
                 "GET", 
                 f"outfit/{self.outfit_id}", 
                 200
             )
+            
+            if success:
+                # Verify outfit_image field in GET response
+                outfit_image = response.get('outfit_image')
+                if outfit_image:
+                    self.log("   ✅ GET outfit includes outfit_image field")
+                else:
+                    self.log("   ❌ GET outfit missing outfit_image field")
+
+    def test_outfit_image_regeneration(self):
+        """Test outfit image regeneration endpoint"""
+        self.log("\n=== OUTFIT IMAGE REGENERATION ===")
+        
+        if self.outfit_id:
+            success, response = self.run_test(
+                "Regenerate Outfit Image", 
+                "POST", 
+                f"outfit/{self.outfit_id}/regenerate-image", 
+                200
+            )
+            
+            if success:
+                outfit_image = response.get('outfit_image')
+                if outfit_image:
+                    self.log("   ✅ Regenerate endpoint returns outfit_image")
+                    if isinstance(outfit_image, str) and len(outfit_image) > 100:
+                        self.log("   ✅ Regenerated image appears to be valid base64 data")
+                    else:
+                        self.log("   ⚠️ Regenerated image field present but may be invalid")
+                else:
+                    self.log("   ❌ Regenerate endpoint missing outfit_image field")
+        else:
+            self.log("   ⚠️ Skipping image regeneration test - no outfit ID available")
 
     def test_data_management(self):
         """Test data management operations"""
@@ -286,7 +330,7 @@ class ExecutiveWardrobeAPITester:
 
     def run_all_tests(self):
         """Run all tests"""
-        self.log("🚀 Starting Executive Wardrobe API Tests")
+        self.log("🚀 Starting Executive Wardrobe API Tests - Image Generation Focus")
         self.log(f"Base URL: {self.base_url}")
         
         try:
@@ -295,6 +339,7 @@ class ExecutiveWardrobeAPITester:
             self.test_wardrobe_generation()
             self.test_pdf_generation()
             self.test_outfit_generation()
+            self.test_outfit_image_regeneration()  # NEW: Test image regeneration
             self.test_data_management()
             self.test_error_handling()
             

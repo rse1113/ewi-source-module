@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, RefreshCw, ImageIcon } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -9,6 +9,7 @@ const OutfitViewPage = () => {
   const { id } = useParams();
   const [outfit, setOutfit] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [regenerating, setRegenerating] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -25,6 +26,20 @@ const OutfitViewPage = () => {
       setError('Failed to load outfit');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const regenerateImage = async () => {
+    setRegenerating(true);
+    try {
+      const response = await axios.post(`${API_URL}/api/outfit/${id}/regenerate-image`, {}, {
+        withCredentials: true
+      });
+      setOutfit(prev => ({ ...prev, outfit_image: response.data.outfit_image }));
+    } catch (err) {
+      console.error('Failed to regenerate image', err);
+    } finally {
+      setRegenerating(false);
     }
   };
 
@@ -57,7 +72,7 @@ const OutfitViewPage = () => {
     <div className="min-h-screen bg-[#0a0a0a]">
       {/* Header */}
       <header className="glass-header sticky top-0 z-50">
-        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/dashboard" className="flex items-center gap-2 text-[#a3a3a3] hover:text-[#f5f5f5] transition-colors">
             <ArrowLeft size={18} />
             <span className="text-sm">Back</span>
@@ -68,7 +83,7 @@ const OutfitViewPage = () => {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-6 py-12" data-testid="outfit-view">
+      <main className="max-w-5xl mx-auto px-6 py-12" data-testid="outfit-view">
         {/* Title */}
         <div className="mb-10 animate-fade-in">
           <p className="text-[#737373] text-sm uppercase tracking-widest mb-2">
@@ -83,43 +98,109 @@ const OutfitViewPage = () => {
         </div>
 
         <div className="grid md:grid-cols-2 gap-8">
-          {/* Outfit Items */}
-          <div className="space-y-4 animate-fade-in-delay-1">
-            <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-4">
-              Complete Outfit
-            </h3>
-            
-            {outfitItems && Object.entries(outfitItems).map(([key, value]) => {
-              if (!value || key === 'accessories') return null;
-              if (value.item === 'null' || value.item === null) return null;
-              
-              return (
-                <div key={key} className="luxury-card">
-                  <p className="text-[#737373] text-xs uppercase tracking-wider mb-2">
-                    {key.replace('_', ' ')}
-                  </p>
-                  <p className="text-[#f5f5f5]">{value.item}</p>
-                  {value.color && (
-                    <p className="text-[#a3a3a3] text-sm mt-1">{value.color}</p>
-                  )}
+          {/* Left Column - Image + Items */}
+          <div className="space-y-6 animate-fade-in-delay-1">
+            {/* Outfit Image */}
+            {outfit.outfit_image ? (
+              <div className="luxury-card p-0 overflow-hidden" data-testid="outfit-image-container">
+                <img 
+                  src={`data:image/png;base64,${outfit.outfit_image}`}
+                  alt="Generated outfit visualization"
+                  className="w-full h-auto"
+                  data-testid="outfit-image"
+                />
+                <div className="p-4 border-t border-[#262626] flex items-center justify-between">
+                  <p className="text-[#737373] text-xs">AI-generated visualization</p>
+                  <button 
+                    onClick={regenerateImage}
+                    disabled={regenerating}
+                    className="text-[#a3a3a3] hover:text-[#f5f5f5] transition-colors flex items-center gap-2 text-xs"
+                    data-testid="regenerate-image-btn"
+                  >
+                    {regenerating ? (
+                      <Loader2 className="animate-spin" size={14} />
+                    ) : (
+                      <RefreshCw size={14} />
+                    )}
+                    Regenerate
+                  </button>
                 </div>
-              );
-            })}
-
-            {outfitItems?.accessories && outfitItems.accessories.length > 0 && (
-              <div className="luxury-card">
-                <p className="text-[#737373] text-xs uppercase tracking-wider mb-2">Accessories</p>
-                {outfitItems.accessories.map((acc, i) => (
-                  <div key={i} className="mb-2 last:mb-0">
-                    <p className="text-[#f5f5f5]">{acc.item}</p>
-                    {acc.notes && <p className="text-[#a3a3a3] text-sm">{acc.notes}</p>}
-                  </div>
-                ))}
+              </div>
+            ) : (
+              <div className="luxury-card text-center py-12">
+                <ImageIcon className="text-[#737373] mx-auto mb-4" size={32} strokeWidth={1} />
+                <p className="text-[#737373] text-sm mb-4">No image generated</p>
+                <button 
+                  onClick={regenerateImage}
+                  disabled={regenerating}
+                  className="luxury-button-secondary text-sm flex items-center gap-2 mx-auto"
+                  data-testid="generate-image-btn"
+                >
+                  {regenerating ? (
+                    <>
+                      <Loader2 className="animate-spin" size={14} />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <ImageIcon size={14} />
+                      Generate Image
+                    </>
+                  )}
+                </button>
               </div>
             )}
+
+            {/* Outfit Items */}
+            <div>
+              <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-4">
+                Complete Outfit
+              </h3>
+              
+              <div className="space-y-3">
+                {outfitItems && ['shirt', 'trousers', 'jacket', 'shoes', 'belt'].map((key) => {
+                  const item = outfitItems[key];
+                  if (!item || item.item === 'null' || item.item === null) return null;
+                  
+                  return (
+                    <div key={key} className="luxury-card">
+                      <p className="text-[#737373] text-xs uppercase tracking-wider mb-2">
+                        {key.replace('_', ' ')}
+                      </p>
+                      <p className="text-[#f5f5f5]">{item.item}</p>
+                      {item.color && (
+                        <p className="text-[#a3a3a3] text-sm mt-1">{item.color}</p>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {outfitItems?.accessories && outfitItems.accessories.length > 0 && (
+                  <div className="luxury-card">
+                    <p className="text-[#737373] text-xs uppercase tracking-wider mb-2">Accessories</p>
+                    {outfitItems.accessories.map((acc, i) => (
+                      <div key={i} className="mb-2 last:mb-0">
+                        <p className="text-[#f5f5f5]">{acc.item}</p>
+                        {acc.notes && <p className="text-[#a3a3a3] text-sm">{acc.notes}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {outfitItems?.outerwear && outfitItems.outerwear.item && outfitItems.outerwear.item !== 'null' && (
+                  <div className="luxury-card">
+                    <p className="text-[#737373] text-xs uppercase tracking-wider mb-2">Outerwear</p>
+                    <p className="text-[#f5f5f5]">{outfitItems.outerwear.item}</p>
+                    {outfitItems.outerwear.color && (
+                      <p className="text-[#a3a3a3] text-sm mt-1">{outfitItems.outerwear.color}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* Insights */}
+          {/* Right Column - Insights */}
           <div className="space-y-4 animate-fade-in-delay-2">
             <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-4">
               Style Intelligence

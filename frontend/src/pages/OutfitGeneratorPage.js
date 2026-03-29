@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, ImageIcon } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Slider } from '../components/ui/slider';
 
@@ -55,7 +55,7 @@ const OutfitGeneratorPage = () => {
     <div className="min-h-screen bg-[#0a0a0a]">
       {/* Header */}
       <header className="glass-header sticky top-0 z-50">
-        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/dashboard" className="flex items-center gap-2 text-[#a3a3a3] hover:text-[#f5f5f5] transition-colors">
             <ArrowLeft size={18} />
             <span className="text-sm">Back to Dashboard</span>
@@ -64,7 +64,7 @@ const OutfitGeneratorPage = () => {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-12" data-testid="outfit-generator">
+      <main className="max-w-6xl mx-auto px-6 py-12" data-testid="outfit-generator">
         <div className="grid lg:grid-cols-2 gap-12">
           {/* Form */}
           <div>
@@ -73,7 +73,7 @@ const OutfitGeneratorPage = () => {
                 Daily Outfit Engine
               </h2>
               <p className="text-[#737373]">
-                Generate complete outfit recommendations
+                Generate complete outfit recommendations with AI visualization
               </p>
             </div>
 
@@ -172,10 +172,13 @@ const OutfitGeneratorPage = () => {
                 {loading ? (
                   <>
                     <Loader2 className="animate-spin" size={18} />
-                    Generating...
+                    Generating outfit & visualization...
                   </>
                 ) : (
-                  'Generate Outfit'
+                  <>
+                    <ImageIcon size={18} />
+                    Generate Outfit
+                  </>
                 )}
               </button>
             </form>
@@ -185,6 +188,21 @@ const OutfitGeneratorPage = () => {
           <div data-testid="outfit-result">
             {result ? (
               <div className="animate-fade-in">
+                {/* Outfit Image */}
+                {result.outfit_image && (
+                  <div className="mb-6">
+                    <div className="luxury-card p-0 overflow-hidden">
+                      <img 
+                        src={`data:image/png;base64,${result.outfit_image}`}
+                        alt="Generated outfit visualization"
+                        className="w-full h-auto"
+                        data-testid="outfit-image"
+                      />
+                    </div>
+                    <p className="text-[#737373] text-xs text-center mt-2">AI-generated outfit visualization</p>
+                  </div>
+                )}
+
                 <h3 className="font-outfit text-xl font-light text-[#f5f5f5] mb-6">
                   Your Outfit
                 </h3>
@@ -263,8 +281,9 @@ const OutfitGeneratorPage = () => {
             ) : (
               <div className="h-full flex items-center justify-center">
                 <div className="text-center text-[#737373]">
+                  <ImageIcon className="mx-auto mb-4 opacity-30" size={48} strokeWidth={1} />
                   <p className="mb-2">Fill in the form to generate</p>
-                  <p className="text-sm">your personalized outfit</p>
+                  <p className="text-sm">your personalized outfit with AI visualization</p>
                 </div>
               </div>
             )}
