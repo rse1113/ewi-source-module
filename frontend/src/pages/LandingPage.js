@@ -1,0 +1,211 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { ArrowRight, Briefcase, Sparkles, Shield, Download } from 'lucide-react';
+
+const LandingPage = () => {
+  const { user } = useAuth();
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0a]">
+      {/* Navigation */}
+      <nav className="glass-header fixed top-0 left-0 right-0 z-50" data-testid="landing-nav">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h1 className="font-outfit text-xl font-light tracking-tight text-[#f5f5f5]">
+              EWI
+            </h1>
+            <span className="text-[#737373] text-xs uppercase tracking-widest">Executive Wardrobe Intelligence</span>
+          </div>
+          <div className="flex items-center gap-4">
+            {user ? (
+              <Link to="/dashboard" className="luxury-button-primary flex items-center gap-2" data-testid="dashboard-link">
+                Dashboard <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="text-[#a3a3a3] hover:text-[#f5f5f5] transition-colors text-sm" data-testid="nav-login">
+                  Sign In
+                </Link>
+                <Link to="/register" className="luxury-button-primary flex items-center gap-2 text-sm" data-testid="nav-register">
+                  Get Started <ArrowRight size={16} />
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="pt-32 pb-20 px-6" data-testid="hero-section">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <div className="animate-fade-in">
+              <p className="text-[#737373] text-sm uppercase tracking-widest mb-4">Executive Presence System</p>
+              <h2 className="font-outfit text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-[#f5f5f5] leading-tight mb-6">
+                The $50,000 Wardrobe Consultant
+                <span className="text-[#737373]">—</span>
+                <br />
+                <span className="text-[#a3a3a3]">Distilled Into Software</span>
+              </h2>
+              <p className="text-[#737373] text-lg mb-8 max-w-xl leading-relaxed">
+                AI-powered wardrobe systems for law partners, managing directors, and C-suite executives. 
+                Timeless authority. Effortless precision.
+              </p>
+              <div className="flex flex-wrap gap-4">
+                <Link 
+                  to={user ? "/wardrobe-generator" : "/register"} 
+                  className="luxury-button-primary flex items-center gap-2"
+                  data-testid="hero-cta"
+                >
+                  Generate Your System <ArrowRight size={18} />
+                </Link>
+                <Link 
+                  to={user ? "/outfit-generator" : "/register"} 
+                  className="luxury-button-secondary flex items-center gap-2"
+                  data-testid="hero-secondary-cta"
+                >
+                  Daily Outfit Engine
+                </Link>
+              </div>
+            </div>
+            <div className="relative animate-fade-in-delay-2">
+              <div className="aspect-[4/5] rounded-sm overflow-hidden border border-[#262626]">
+                <img 
+                  src="https://images.pexels.com/photos/9208556/pexels-photo-9208556.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+                  alt="Executive professional"
+                  className="w-full h-full object-cover opacity-80"
+                />
+              </div>
+              <div className="absolute -bottom-6 -left-6 bg-[#141414] border border-[#262626] p-6 max-w-xs">
+                <p className="text-[#a3a3a3] text-sm italic">
+                  "Simplicity over variety. Authority through restraint."
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="py-20 px-6 border-t border-[#262626]" data-testid="features-section">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <p className="text-[#737373] text-sm uppercase tracking-widest mb-4">Core Systems</p>
+            <h3 className="font-outfit text-3xl font-light text-[#f5f5f5]">
+              Institutional-Grade Wardrobe Intelligence
+            </h3>
+          </div>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[
+              {
+                icon: Briefcase,
+                title: "Wardrobe System",
+                description: "Complete 30-piece executive wardrobes tailored to your industry and seniority"
+              },
+              {
+                icon: Sparkles,
+                title: "Outfit Engine",
+                description: "Daily outfit generation based on occasion, weather, and formality requirements"
+              },
+              {
+                icon: Shield,
+                title: "EWI Protocol",
+                description: "Executive presence principles embedded in every recommendation"
+              },
+              {
+                icon: Download,
+                title: "PDF Guides",
+                description: "Luxury-grade downloadable wardrobe documents for reference"
+              }
+            ].map((feature, i) => (
+              <div 
+                key={i} 
+                className="luxury-card hover:border-[#404040] transition-all duration-300 animate-fade-in"
+                style={{ animationDelay: `${i * 0.1}s` }}
+                data-testid={`feature-card-${i}`}
+              >
+                <feature.icon className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
+                <h4 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">{feature.title}</h4>
+                <p className="text-[#737373] text-sm leading-relaxed">{feature.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Target Industries */}
+      <section className="py-20 px-6 border-t border-[#262626]" data-testid="industries-section">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <div>
+              <p className="text-[#737373] text-sm uppercase tracking-widest mb-4">Built For</p>
+              <h3 className="font-outfit text-3xl font-light text-[#f5f5f5] mb-8">
+                High-Stakes Professionals
+              </h3>
+              <div className="space-y-4">
+                {[
+                  { title: "Law", desc: "Partners, Senior Associates, General Counsel" },
+                  { title: "Finance", desc: "Managing Directors, VPs, Portfolio Managers" },
+                  { title: "Consulting", desc: "Partners, Principals, Engagement Managers" },
+                  { title: "Corporate", desc: "C-Suite Executives, Board Members" }
+                ].map((industry, i) => (
+                  <div key={i} className="flex items-start gap-4 py-4 border-b border-[#262626]">
+                    <div className="w-24 text-[#a3a3a3] text-sm uppercase tracking-wider">{industry.title}</div>
+                    <div className="text-[#737373] text-sm">{industry.desc}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="aspect-[3/4] rounded-sm overflow-hidden border border-[#262626]">
+                <img 
+                  src="https://images.pexels.com/photos/35839968/pexels-photo-35839968.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+                  alt="Executive style"
+                  className="w-full h-full object-cover opacity-70"
+                />
+              </div>
+              <div className="aspect-[3/4] rounded-sm overflow-hidden border border-[#262626] mt-8">
+                <img 
+                  src="https://images.unsplash.com/photo-1769467304184-07ba20979243?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHw0fHxjaW5lbWF0aWMlMjBsdXh1cnklMjBjb3Jwb3JhdGUlMjBtZW5zd2VhciUyMHN1aXR8ZW58MHx8fHwxNzc0NzQzMjEwfDA&ixlib=rb-4.1.0&q=85"
+                  alt="Professional attire"
+                  className="w-full h-full object-cover opacity-70"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="py-20 px-6 border-t border-[#262626]" data-testid="cta-section">
+        <div className="max-w-3xl mx-auto text-center">
+          <h3 className="font-outfit text-3xl font-light text-[#f5f5f5] mb-6">
+            Elevate Your Executive Presence
+          </h3>
+          <p className="text-[#737373] mb-8">
+            Join professionals who have optimized their wardrobe for authority and credibility.
+          </p>
+          <Link 
+            to={user ? "/dashboard" : "/register"} 
+            className="luxury-button-primary inline-flex items-center gap-2"
+            data-testid="footer-cta"
+          >
+            {user ? 'Go to Dashboard' : 'Get Started'} <ArrowRight size={18} />
+          </Link>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="py-8 px-6 border-t border-[#262626]">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <p className="text-[#737373] text-sm">© 2025 Executive Wardrobe Intelligence</p>
+          <p className="text-[#737373] text-sm">Institutional-Grade Style Systems</p>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default LandingPage;

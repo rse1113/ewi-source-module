@@ -1,0 +1,119 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+
+function formatApiErrorDetail(detail) {
+  if (detail == null) return "Something went wrong. Please try again.";
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail))
+    return detail.map((e) => (e && typeof e.msg === "string" ? e.msg : JSON.stringify(e))).filter(Boolean).join(" ");
+  if (detail && typeof detail.msg === "string") return detail.msg;
+  return String(detail);
+}
+
+const LoginPage = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    
+    try {
+      await login(email, password);
+      navigate('/dashboard');
+    } catch (err) {
+      setError(formatApiErrorDetail(err.response?.data?.detail) || err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-12 animate-fade-in">
+          <h1 className="font-outfit text-3xl font-light tracking-tight text-[#f5f5f5] mb-2">
+            Executive Wardrobe
+          </h1>
+          <p className="text-[#737373] text-sm">Intelligence</p>
+        </div>
+
+        <div className="luxury-card animate-fade-in-delay-1">
+          <h2 className="font-outfit text-xl font-light text-[#f5f5f5] mb-8">Sign In</h2>
+          
+          {error && (
+            <div className="bg-red-900/20 border border-red-900/50 text-red-400 px-4 py-3 mb-6 text-sm" data-testid="login-error">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label className="block text-[#a3a3a3] text-sm mb-2">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="luxury-input w-full"
+                placeholder="your@email.com"
+                required
+                data-testid="login-email"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[#a3a3a3] text-sm mb-2">Password</label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="luxury-input w-full pr-12"
+                  placeholder="••••••••"
+                  required
+                  data-testid="login-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#a3a3a3]"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="luxury-button-primary w-full flex items-center justify-center gap-2 disabled:opacity-50"
+              data-testid="login-submit"
+            >
+              {loading ? 'Signing in...' : 'Continue'}
+              {!loading && <ArrowRight size={18} />}
+            </button>
+          </form>
+
+          <div className="mt-8 pt-6 border-t border-[#262626] text-center">
+            <p className="text-[#737373] text-sm">
+              New to Executive Wardrobe?{' '}
+              <Link to="/register" className="text-[#e5e5e5] hover:text-white transition-colors" data-testid="register-link">
+                Create account
+              </Link>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default LoginPage;
