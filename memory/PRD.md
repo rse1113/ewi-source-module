@@ -53,3 +53,19 @@ Build a luxury-grade application that generates custom corporate wardrobe system
 2. AI image generation for outfit visualization
 3. User profile settings page
 4. Email notifications for new features
+
+## Update - Jan 2026 (v1.1)
+### New Features Added
+- **Quick Outfit Widget**: One-click outfit generation from dashboard (2-step: occasion → weather)
+- **AI Outfit Visualization**: GPT Image 1 generates editorial-style flat lay images of recommended outfits
+- **Regenerate Image**: Ability to regenerate outfit images on demand
+- Image displayed in:
+  - Quick Outfit widget results
+  - Outfit Generator results  
+  - Outfit View page with regenerate button
+
+### Technical Updates
+- Backend: Added OpenAIImageGeneration integration for GPT Image 1
+- New endpoint: POST /api/outfit/{id}/regenerate-image
+- outfit_image field (base64 PNG) added to outfit responses
+- Fixed PDF generation error handling for edge cases

@@ -604,8 +604,10 @@ async def download_guide_pdf(guide_id: str, user: dict = Depends(get_current_use
             pdf.cell(0, 8, category.replace('_', ' ').upper(), new_x='LMARGIN', new_y='NEXT')
             pdf.set_font('Helvetica', '', 9)
             pdf.set_text_color(163, 163, 163)
-            for item in items[:5]:
-                pdf.cell(0, 6, f'  - {item[:80]}', new_x='LMARGIN', new_y='NEXT')
+            if isinstance(items, list):
+                for item in items[:5]:
+                    if item:
+                        pdf.cell(0, 6, f'  - {str(item)[:80]}', new_x='LMARGIN', new_y='NEXT')
         pdf.ln(5)
     
     # Color Palette
@@ -616,20 +618,27 @@ async def download_guide_pdf(guide_id: str, user: dict = Depends(get_current_use
         pdf.set_font('Helvetica', '', 9)
         pdf.set_text_color(163, 163, 163)
         for cat, colors in content["color_palette"].items():
-            pdf.cell(0, 6, f'{cat.upper()}: {", ".join(colors[:5])}', new_x='LMARGIN', new_y='NEXT')
+            if isinstance(colors, list):
+                pdf.cell(0, 6, f'{cat.upper()}: {", ".join(str(c) for c in colors[:5])}', new_x='LMARGIN', new_y='NEXT')
         pdf.ln(5)
     
     # Do/Don't Rules
-    if "do_rules" in content:
+    if "do_rules" in content or "dont_rules" in content:
         pdf.set_font('Helvetica', 'B', 14)
         pdf.set_text_color(229, 229, 229)
         pdf.cell(0, 10, 'STYLE RULES', new_x='LMARGIN', new_y='NEXT')
         pdf.set_font('Helvetica', '', 9)
         pdf.set_text_color(163, 163, 163)
-        for rule in content.get("do_rules", [])[:5]:
-            pdf.cell(0, 6, f'DO: {rule[:70]}', new_x='LMARGIN', new_y='NEXT')
-        for rule in content.get("dont_rules", [])[:5]:
-            pdf.cell(0, 6, f"DON'T: {rule[:70]}", new_x='LMARGIN', new_y='NEXT')
+        do_rules = content.get("do_rules", [])
+        if isinstance(do_rules, list):
+            for rule in do_rules[:5]:
+                if rule:
+                    pdf.cell(0, 6, f'DO: {str(rule)[:70]}', new_x='LMARGIN', new_y='NEXT')
+        dont_rules = content.get("dont_rules", [])
+        if isinstance(dont_rules, list):
+            for rule in dont_rules[:5]:
+                if rule:
+                    pdf.cell(0, 6, f"DON'T: {str(rule)[:70]}", new_x='LMARGIN', new_y='NEXT')
     
     # Output
     pdf_output = pdf.output()

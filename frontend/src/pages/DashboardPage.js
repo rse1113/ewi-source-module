@@ -38,14 +38,14 @@ const QuickOutfitWidget = ({ onOutfitGenerated }) => {
     setResult(null);
   };
 
-  const generateOutfit = async () => {
+  const generateOutfit = async (selectedWeather) => {
     setStep(3);
     setLoading(true);
     
     try {
       const response = await axios.post(`${API_URL}/api/outfit/generate`, {
         occasion: occasion.label,
-        weather: weather.value,
+        weather: selectedWeather.value,
         dress_code_level: 'Business Professional',
         formality: 7,
         color_preference: ''
@@ -69,7 +69,7 @@ const QuickOutfitWidget = ({ onOutfitGenerated }) => {
 
   const handleWeatherSelect = (w) => {
     setWeather(w);
-    generateOutfit();
+    generateOutfit(w);
   };
 
   // Closed state - show CTA
