@@ -40,10 +40,12 @@ const LoginPage = () => {
     <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="text-center mb-12 animate-fade-in">
-          <h1 className="font-outfit text-3xl font-light tracking-tight text-[#f5f5f5] mb-2">
-            Executive Wardrobe
-          </h1>
-          <p className="text-[#737373] text-sm">Intelligence</p>
+          <img 
+            src="/ewi-logo.png" 
+            alt="EWI" 
+            className="h-24 w-24 object-contain mx-auto mb-4 opacity-90"
+          />
+          <p className="text-[#737373] text-sm uppercase tracking-widest">Executive Wardrobe Intelligence</p>
         </div>
 
         <div className="luxury-card animate-fade-in-delay-1">

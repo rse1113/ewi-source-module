@@ -11,12 +11,16 @@ const LandingPage = () => {
       {/* Navigation */}
       <nav className="glass-header fixed top-0 left-0 right-0 z-50" data-testid="landing-nav">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h1 className="font-outfit text-xl font-light tracking-tight text-[#f5f5f5]">
-              EWI
-            </h1>
-            <span className="text-[#737373] text-xs uppercase tracking-widest">Executive Wardrobe Intelligence</span>
-          </div>
+          <Link to="/" className="flex items-center gap-3">
+            <img 
+              src="/ewi-logo.png" 
+              alt="EWI" 
+              className="h-10 w-10 object-contain opacity-90"
+            />
+            <div className="hidden sm:block">
+              <span className="text-[#737373] text-xs uppercase tracking-widest">Executive Wardrobe Intelligence</span>
+            </div>
+          </Link>
           <div className="flex items-center gap-4">
             {user ? (
               <Link to="/dashboard" className="luxury-button-primary flex items-center gap-2" data-testid="dashboard-link">
@@ -41,7 +45,11 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-16 items-center">
             <div className="animate-fade-in">
-              <p className="text-[#737373] text-sm uppercase tracking-widest mb-4">Executive Presence System</p>
+              <img 
+                src="/ewi-logo.png" 
+                alt="EWI Logo" 
+                className="h-20 w-20 object-contain opacity-80 mb-8"
+              />
               <h2 className="font-outfit text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-[#f5f5f5] leading-tight mb-6">
                 The $50,000 Wardrobe Consultant
                 <span className="text-[#737373]">—</span>
@@ -198,10 +206,22 @@ const LandingPage = () => {
       </section>
 
       {/* Footer */}
-      <footer className="py-8 px-6 border-t border-[#262626]">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <p className="text-[#737373] text-sm">© 2025 Executive Wardrobe Intelligence</p>
-          <p className="text-[#737373] text-sm">Institutional-Grade Style Systems</p>
+      <footer className="py-12 px-6 border-t border-[#262626]">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <img 
+                src="/ewi-logo.png" 
+                alt="EWI" 
+                className="h-12 w-12 object-contain opacity-70"
+              />
+              <div>
+                <p className="text-[#a3a3a3] text-sm font-medium">Executive Wardrobe Intelligence</p>
+                <p className="text-[#737373] text-xs">Institutional-Grade Style Systems</p>
+              </div>
+            </div>
+            <p className="text-[#737373] text-sm">© 2025 EWI. All rights reserved.</p>
+          </div>
         </div>
       </footer>
     </div>

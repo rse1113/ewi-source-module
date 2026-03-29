@@ -77,7 +77,9 @@ const ClosetPage = () => {
             <ArrowLeft size={18} />
             <span className="text-sm">Back to Dashboard</span>
           </Link>
-          <h1 className="font-outfit text-lg font-light text-[#f5f5f5]">EWI</h1>
+          <h1 className="font-outfit text-lg font-light text-[#f5f5f5]">
+            <img src="/ewi-logo.png" alt="EWI" className="h-8 w-8 object-contain opacity-90 inline" />
+          </h1>
         </div>
       </header>
 

@@ -317,8 +317,12 @@ const DashboardPage = () => {
       {/* Header */}
       <header className="glass-header sticky top-0 z-50" data-testid="dashboard-header">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <h1 className="font-outfit text-xl font-light tracking-tight text-[#f5f5f5]">EWI</h1>
+          <Link to="/" className="flex items-center gap-3">
+            <img 
+              src="/ewi-logo.png" 
+              alt="EWI" 
+              className="h-9 w-9 object-contain opacity-90"
+            />
           </Link>
           <div className="flex items-center gap-4">
             <Link 
