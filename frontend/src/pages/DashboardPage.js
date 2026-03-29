@@ -5,7 +5,7 @@ import axios from 'axios';
 import { 
   Plus, FileText, Shirt, LogOut, User, ArrowRight, 
   Calendar, Trash2, ChevronRight, Briefcase, Clock,
-  Zap, Sun, Cloud, CloudRain, Snowflake, Loader2, X
+  Zap, Sun, Cloud, CloudRain, Snowflake, Loader2, X, Thermometer
 } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
@@ -17,12 +17,27 @@ const QUICK_OCCASIONS = [
   { id: 'dinner', label: 'Business Dinner', icon: Calendar },
 ];
 
-const QUICK_WEATHER = [
-  { id: 'warm', label: 'Warm', icon: Sun, value: 'Warm (20-30°C)' },
-  { id: 'mild', label: 'Mild', icon: Cloud, value: 'Mild (15-20°C)' },
-  { id: 'cool', label: 'Cool', icon: CloudRain, value: 'Cool (10-15°C)' },
-  { id: 'cold', label: 'Cold', icon: Snowflake, value: 'Cold (0-10°C)' },
+const QUICK_WEATHER_CELSIUS = [
+  { id: 'warm', label: 'Warm', temp: '20-30°C', icon: Sun, value: 'Warm (20-30°C)' },
+  { id: 'mild', label: 'Mild', temp: '15-20°C', icon: Cloud, value: 'Mild (15-20°C)' },
+  { id: 'cool', label: 'Cool', temp: '10-15°C', icon: CloudRain, value: 'Cool (10-15°C)' },
+  { id: 'cold', label: 'Cold', temp: '0-10°C', icon: Snowflake, value: 'Cold (0-10°C)' },
 ];
+
+const QUICK_WEATHER_FAHRENHEIT = [
+  { id: 'warm', label: 'Warm', temp: '68-86°F', icon: Sun, value: 'Warm (20-30°C)' },
+  { id: 'mild', label: 'Mild', temp: '59-68°F', icon: Cloud, value: 'Mild (15-20°C)' },
+  { id: 'cool', label: 'Cool', temp: '50-59°F', icon: CloudRain, value: 'Cool (10-15°C)' },
+  { id: 'cold', label: 'Cold', temp: '32-50°F', icon: Snowflake, value: 'Cold (0-10°C)' },
+];
+
+// Get stored preference or default to Celsius
+const getStoredTempUnit = () => {
+  if (typeof window !== 'undefined') {
+    return localStorage.getItem('tempUnit') || 'C';
+  }
+  return 'C';
+};
 
 const QuickOutfitWidget = ({ onOutfitGenerated }) => {
   const [step, setStep] = useState(0); // 0: closed, 1: occasion, 2: weather, 3: loading, 4: result
@@ -30,6 +45,15 @@ const QuickOutfitWidget = ({ onOutfitGenerated }) => {
   const [weather, setWeather] = useState(null);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [tempUnit, setTempUnit] = useState(getStoredTempUnit);
+
+  const toggleTempUnit = () => {
+    const newUnit = tempUnit === 'C' ? 'F' : 'C';
+    setTempUnit(newUnit);
+    localStorage.setItem('tempUnit', newUnit);
+  };
+
+  const weatherOptions = tempUnit === 'C' ? QUICK_WEATHER_CELSIUS : QUICK_WEATHER_FAHRENHEIT;
 
   const reset = () => {
     setStep(0);
@@ -130,17 +154,27 @@ const QuickOutfitWidget = ({ onOutfitGenerated }) => {
   if (step === 2) {
     return (
       <div className="luxury-card bg-gradient-to-br from-[#1a1a1a] to-[#141414] border-[#333]" data-testid="quick-outfit-weather">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <Zap className="text-[#e5e5e5]" size={20} />
             <span className="font-outfit text-[#f5f5f5]">Weather today?</span>
           </div>
-          <button onClick={reset} className="text-[#737373] hover:text-[#f5f5f5] transition-colors">
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={toggleTempUnit}
+              className="flex items-center gap-1 px-2 py-1 bg-[#0a0a0a] border border-[#262626] hover:border-[#404040] transition-colors text-xs"
+              data-testid="quick-temp-toggle"
+            >
+              <Thermometer size={12} className="text-[#737373]" />
+              <span className="text-[#a3a3a3]">°{tempUnit}</span>
+            </button>
+            <button onClick={reset} className="text-[#737373] hover:text-[#f5f5f5] transition-colors">
+              <X size={18} />
+            </button>
+          </div>
         </div>
         <div className="grid grid-cols-4 gap-3">
-          {QUICK_WEATHER.map((w) => (
+          {weatherOptions.map((w) => (
             <button
               key={w.id}
               onClick={() => handleWeatherSelect(w)}
@@ -148,7 +182,8 @@ const QuickOutfitWidget = ({ onOutfitGenerated }) => {
               data-testid={`quick-weather-${w.id}`}
             >
               <w.icon className="text-[#737373] group-hover:text-[#a3a3a3] mx-auto mb-2" size={20} strokeWidth={1} />
-              <span className="text-[#a3a3a3] group-hover:text-[#f5f5f5] text-xs">{w.label}</span>
+              <span className="text-[#a3a3a3] group-hover:text-[#f5f5f5] text-xs block">{w.label}</span>
+              <span className="text-[#737373] text-[10px] block mt-1">{w.temp}</span>
             </button>
           ))}
         </div>

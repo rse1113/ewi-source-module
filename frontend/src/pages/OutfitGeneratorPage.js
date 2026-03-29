@@ -1,22 +1,51 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowLeft, Loader2, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Loader2, ImageIcon, Thermometer } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Slider } from '../components/ui/slider';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const OCCASIONS = ['Workday', 'Client Meeting', 'Board Presentation', 'Travel Day', 'Business Dinner', 'Networking Event', 'Court Appearance', 'Conference'];
-const WEATHER = ['Hot (30°C+)', 'Warm (20-30°C)', 'Mild (15-20°C)', 'Cool (10-15°C)', 'Cold (0-10°C)', 'Freezing (<0°C)', 'Rainy'];
+
+const WEATHER_CELSIUS = [
+  { label: 'Hot (30°C+)', value: 'Hot (30°C+)' },
+  { label: 'Warm (20-30°C)', value: 'Warm (20-30°C)' },
+  { label: 'Mild (15-20°C)', value: 'Mild (15-20°C)' },
+  { label: 'Cool (10-15°C)', value: 'Cool (10-15°C)' },
+  { label: 'Cold (0-10°C)', value: 'Cold (0-10°C)' },
+  { label: 'Freezing (<0°C)', value: 'Freezing (<0°C)' },
+  { label: 'Rainy', value: 'Rainy' },
+];
+
+const WEATHER_FAHRENHEIT = [
+  { label: 'Hot (86°F+)', value: 'Hot (30°C+)' },
+  { label: 'Warm (68-86°F)', value: 'Warm (20-30°C)' },
+  { label: 'Mild (59-68°F)', value: 'Mild (15-20°C)' },
+  { label: 'Cool (50-59°F)', value: 'Cool (10-15°C)' },
+  { label: 'Cold (32-50°F)', value: 'Cold (0-10°C)' },
+  { label: 'Freezing (<32°F)', value: 'Freezing (<0°C)' },
+  { label: 'Rainy', value: 'Rainy' },
+];
+
 const DRESS_CODES = ['Formal', 'Business Professional', 'Business Casual', 'Smart Casual'];
 const COLORS = ['Navy', 'Charcoal', 'Black', 'Grey', 'White', 'Light Blue', 'Burgundy', 'No Preference'];
+
+// Get stored preference or default to Celsius
+const getStoredTempUnit = () => {
+  if (typeof window !== 'undefined') {
+    return localStorage.getItem('tempUnit') || 'C';
+  }
+  return 'C';
+};
 
 const OutfitGeneratorPage = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+  const [tempUnit, setTempUnit] = useState(getStoredTempUnit);
   
   const [formData, setFormData] = useState({
     occasion: '',
@@ -25,6 +54,16 @@ const OutfitGeneratorPage = () => {
     formality: 7,
     color_preference: ''
   });
+
+  const toggleTempUnit = () => {
+    const newUnit = tempUnit === 'C' ? 'F' : 'C';
+    setTempUnit(newUnit);
+    localStorage.setItem('tempUnit', newUnit);
+    // Clear weather selection when toggling
+    setFormData(prev => ({ ...prev, weather: '' }));
+  };
+
+  const weatherOptions = tempUnit === 'C' ? WEATHER_CELSIUS : WEATHER_FAHRENHEIT;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -101,14 +140,25 @@ const OutfitGeneratorPage = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[#a3a3a3] text-sm mb-2">Weather *</label>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="text-[#a3a3a3] text-sm">Weather *</label>
+                      <button 
+                        type="button"
+                        onClick={toggleTempUnit}
+                        className="flex items-center gap-1 px-2 py-1 bg-[#0a0a0a] border border-[#262626] hover:border-[#404040] transition-colors text-xs"
+                        data-testid="temp-unit-toggle"
+                      >
+                        <Thermometer size={12} className="text-[#737373]" />
+                        <span className="text-[#a3a3a3]">°{tempUnit}</span>
+                      </button>
+                    </div>
                     <Select value={formData.weather} onValueChange={(v) => setFormData(prev => ({ ...prev, weather: v }))}>
                       <SelectTrigger className="luxury-input w-full" data-testid="weather-select">
                         <SelectValue placeholder="Select weather" />
                       </SelectTrigger>
                       <SelectContent className="bg-[#141414] border-[#262626]">
-                        {WEATHER.map(w => (
-                          <SelectItem key={w} value={w} className="text-[#f5f5f5] focus:bg-[#262626]">{w}</SelectItem>
+                        {weatherOptions.map(w => (
+                          <SelectItem key={w.value} value={w.value} className="text-[#f5f5f5] focus:bg-[#262626]">{w.label}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
