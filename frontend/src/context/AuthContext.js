@@ -49,14 +49,18 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   }, []);
 
-  const contextValue = useMemo(() => ({
-    user,
-    loading,
+  const authActions = useMemo(() => ({
     login,
     register,
     logout,
     checkAuth
-  }), [user, loading, login, register, logout, checkAuth]);
+  }), [login, register, logout, checkAuth]);
+
+  const contextValue = useMemo(() => ({
+    user,
+    loading,
+    ...authActions
+  }), [user, loading, authActions]);
 
   return (
     <AuthContext.Provider value={contextValue}>

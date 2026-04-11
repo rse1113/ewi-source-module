@@ -33,8 +33,8 @@ const ClosetPage = () => {
         withCredentials: true
       });
       setItems(response.data);
-    } catch {
-      // Failed to fetch items
+    } catch (err) {
+      console.error('Failed to fetch items:', err);
     } finally {
       setLoading(false);
     }
@@ -46,8 +46,8 @@ const ClosetPage = () => {
         withCredentials: true
       });
       setStats(response.data);
-    } catch {
-      // Failed to fetch stats
+    } catch (err) {
+      console.error('Failed to fetch stats:', err);
     }
   }, []);
 
@@ -62,8 +62,8 @@ const ClosetPage = () => {
       await axios.delete(`${API_URL}/api/closet/items/${id}`, { withCredentials: true });
       setItems(items.filter(i => i.id !== id));
       fetchStats();
-    } catch {
-      // Failed to delete
+    } catch (err) {
+      console.error('Failed to delete item:', err);
     }
   };
 
@@ -208,8 +208,8 @@ const ClosetItemCard = ({ item, onEdit, onDelete, onImageUpload }) => {
         responseType: 'blob'
       });
       setImageUrl(URL.createObjectURL(response.data));
-    } catch {
-      // Failed to load image
+    } catch (err) {
+      console.error('Failed to load image:', err);
     } finally {
       setLoadingImage(false);
     }
@@ -339,8 +339,8 @@ const ItemModal = ({ isOpen, onClose, item, onSave }) => {
       }
       onSave();
       onClose();
-    } catch {
-      // Failed to save
+    } catch (err) {
+      console.error('Failed to save item:', err);
     } finally {
       setSaving(false);
     }
@@ -517,8 +517,8 @@ const ImageUploadModal = ({ itemId, onClose, onUpload }) => {
       
       onUpload();
       onClose();
-    } catch {
-      // Upload failed
+    } catch (err) {
+      console.error('Upload failed:', err);
     } finally {
       setUploading(false);
     }

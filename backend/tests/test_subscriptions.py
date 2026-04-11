@@ -6,11 +6,9 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://corporate-attire-2.preview.emergentagent.com')
-
-# Test credentials from test_credentials.md
-ADMIN_EMAIL = "admin@executivewardrobe.com"
-ADMIN_PASSWORD = "Admin123!"
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
+ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@executivewardrobe.com')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'Admin123!')
 
 
 class TestSubscriptionPackages:
@@ -133,7 +131,6 @@ class TestSubscriptionCurrent:
         data = response.json()
         assert "features" in data
         assert isinstance(data["features"], list)
-        # Free tier should only have quick_outfit
         if data["tier"] == "free":
             assert data["features"] == ["quick_outfit"]
 

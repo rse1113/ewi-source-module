@@ -68,8 +68,8 @@ const OutfitViewPage = () => {
         withCredentials: true
       });
       setOutfit(prev => prev ? { ...prev, outfit_image: response.data.outfit_image } : null);
-    } catch {
-      // Failed to regenerate image
+    } catch (err) {
+      console.error('Failed to regenerate image:', err);
     } finally {
       setRegenerating(false);
     }

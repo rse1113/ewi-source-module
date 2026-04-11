@@ -309,8 +309,8 @@ const DashboardPage = () => {
     try {
       await axios.delete(`${API_URL}/api/wardrobe/guides/${id}`, { withCredentials: true });
       setGuides(guides.filter(g => g.id !== id));
-    } catch {
-      // Failed to delete
+    } catch (err) {
+      console.error('Failed to delete guide:', err);
     }
   };
 

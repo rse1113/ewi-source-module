@@ -35,6 +35,17 @@ const SaveButtonContent = ({ saving, saved }) => {
   );
 };
 
+const getSubscriptionLabel = (profile) => {
+  if (profile?.subscription?.status === 'trial' && profile?.subscription_tier !== 'free') {
+    return 'Free trial';
+  }
+  if (profile?.subscription_tier === 'free') {
+    return 'Free plan';
+  }
+  const tier = profile?.subscription_tier || '';
+  return `${tier.charAt(0).toUpperCase()}${tier.slice(1)} plan`;
+};
+
 const ProfilePage = () => {
   const { checkAuth } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -61,8 +72,8 @@ const ProfilePage = () => {
         default_dress_code: response.data.preferences?.default_dress_code || 'Business Professional'
       });
       localStorage.setItem('tempUnit', response.data.preferences?.temp_unit || 'C');
-    } catch {
-      // Failed to fetch profile
+    } catch (err) {
+      console.error('Failed to fetch profile:', err);
     } finally {
       setLoading(false);
     }
@@ -83,8 +94,8 @@ const ProfilePage = () => {
       setSaved(true);
       checkAuth();
       setTimeout(() => setSaved(false), 2000);
-    } catch {
-      // Failed to save profile
+    } catch (err) {
+      console.error('Failed to save profile:', err);
     } finally {
       setSaving(false);
     }
@@ -133,12 +144,7 @@ const ProfilePage = () => {
               <div>
                 <h3 className="font-outfit text-lg font-light text-[#f5f5f5]">Subscription</h3>
                 <p className="text-[#737373] text-sm">
-                  {profile?.subscription?.status === 'trial' && profile?.subscription_tier !== 'free'
-                    ? 'Free trial'
-                    : profile?.subscription_tier === 'free' 
-                      ? 'Free plan' 
-                      : `${profile?.subscription_tier?.charAt(0).toUpperCase()}${profile?.subscription_tier?.slice(1)} plan`
-                  }
+                  {getSubscriptionLabel(profile)}
                 </p>
               </div>
             </div>

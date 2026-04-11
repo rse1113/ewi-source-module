@@ -98,7 +98,7 @@ const PricingPage = () => {
         window.location.href = res.data.url;
       }
     } catch (err) {
-      console.error('Checkout failed:', err);
+      console.error('Checkout error:', err);
     } finally {
       setLoadingPkg(null);
     }

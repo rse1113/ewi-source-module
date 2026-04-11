@@ -10,17 +10,17 @@ const SubscriptionSuccessPage = () => {
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get('session_id');
   const { checkAuth } = useAuth();
-  const [status, setStatus] = useState('polling'); // polling, success, error, expired
-  const [paymentData, setPaymentData] = useState(null);
+  const [status, setStatus] = useState('polling');
   const attemptsRef = useRef(0);
-  const maxAttempts = 8;
-  const pollInterval = 2500;
 
   useEffect(() => {
     if (!sessionId) {
       setStatus('error');
       return;
     }
+
+    const maxAttempts = 8;
+    const pollInterval = 2500;
 
     const pollStatus = async () => {
       if (attemptsRef.current >= maxAttempts) {
@@ -32,7 +32,6 @@ const SubscriptionSuccessPage = () => {
         const res = await axios.get(`${API_URL}/api/subscriptions/status/${sessionId}`, {
           withCredentials: true
         });
-        setPaymentData(res.data);
 
         if (res.data.payment_status === 'paid') {
           setStatus('success');

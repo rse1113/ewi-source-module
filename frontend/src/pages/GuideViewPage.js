@@ -88,8 +88,8 @@ const GuideViewPage = () => {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-    } catch {
-      // Download failed
+    } catch (err) {
+      console.error('PDF download failed:', err);
     } finally {
       setDownloading(false);
     }
