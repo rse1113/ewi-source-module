@@ -1,99 +1,83 @@
 # Executive Wardrobe Intelligence (EWI) - PRD
 
 ## Original Problem Statement
-Build a luxury-grade application that generates custom corporate wardrobe systems and outfit recommendations for high-income professionals (law, finance, consulting, corporate leadership). The app must reflect a white-glove, institutional, Hermès-level brand tone.
+Build a luxury-grade application that generates custom corporate wardrobe systems and outfit recommendations for high-income professionals (law, finance, consulting, corporate leadership). The app must reflect a white-glove, institutional, luxury brand tone with dark-mode default.
 
 ## Architecture
 - **Backend**: FastAPI + MongoDB + OpenAI GPT-5.2 (via emergentintegrations)
 - **Frontend**: React + Tailwind CSS + Shadcn UI
 - **Auth**: JWT with httpOnly cookies, bcrypt password hashing
 - **PDF**: fpdf2 for luxury dark-mode PDFs
+- **Payments**: Stripe via emergentintegrations (test mode)
+- **Storage**: Emergent Object Storage for closet images
 
 ## User Personas
 1. **Senior Executives** ($500K+): C-Suite, Board Members - need institutional presence
 2. **Senior Professionals** ($200K-500K): Partners, MDs - need authority signaling
 3. **Rising Professionals** ($100K-200K): Associates, VPs - need career-appropriate guidance
 
-## Core Requirements (Static)
-- [x] JWT Authentication (login/register/logout)
+## Core Features (Implemented)
+- [x] JWT Authentication (login/register/logout) with brute force protection
 - [x] Wardrobe Guide Generator (AI-powered, 8 input fields)
 - [x] Outfit Generator Engine (daily outfit recommendations)
+- [x] AI Outfit Visualization (GPT Image 1)
 - [x] PDF Download (dark luxury aesthetic)
-- [x] Dashboard with guide/outfit history
-- [x] Luxury dark mode UI (#0a0a0a, #141414 palette)
+- [x] Dashboard with Quick Outfit widget + guide/outfit history
+- [x] Digital Closet with Object Storage image uploads
+- [x] User Profile with preferences (temp unit, formality, dress code)
+- [x] Fahrenheit/Celsius toggle
+- [x] EWI Branding (custom logo)
+- [x] Subscription Tiers with Stripe (Free / Individual / Corporate)
+- [x] Feature Gating by subscription tier
 
-## What's Been Implemented (v1.0) - Jan 2026
-- Complete auth system with brute force protection
-- AI wardrobe guide generation via GPT-5.2
-- AI outfit recommendations via GPT-5.2
-- PDF export with luxury dark theme
-- Full CRUD for guides and outfits
-- Responsive landing page with editorial imagery
-- Protected dashboard with history
-- Form validation and error handling
+## Subscription Tiers (v1.3 - Apr 2026)
+
+| Tier | Monthly | Annual | Features |
+|---|---|---|---|
+| Free | $0 | $0 | Quick Outfit Widget only |
+| Individual | $19.99/mo | $199.99/yr | Full access: Wardrobe Generator, Outfit Engine, Digital Closet, PDF Export, AI Visualizations |
+| Corporate | $49.99/mo | $499.99/yr | Everything in Individual + White-Label Branding + Client Management (CRM) + Priority Support |
+
+### Stripe Integration
+- Checkout sessions via emergentintegrations StripeCheckout
+- Payment status polling on success page
+- Webhook endpoint for async payment events
+- `payment_transactions` collection tracks all transactions
+- User `subscription` field stores active tier, billing cycle, expiry
+
+### Feature Gating
+- Free users see lock icons on premium features in Dashboard
+- Dashboard cards link to /pricing for free-tier users
+- Profile page shows subscription status and upgrade CTA
 
 ## Prioritized Backlog
-### P0 (Critical)
-- All core features implemented ✓
 
 ### P1 (High Value)
-- Digital Closet (upload/tag wardrobe items)
-- Outfit visualization with AI images
-- Saved outfit "looks" for quick reference
+- Save outfit "looks" / history to user profile
+- Export Digital Closet inventory to PDF
 
 ### P2 (Nice to Have)
-- CRM for client management (stylists)
-- White-label guides for firms
+- CRM for client management (stylists) — Corporate tier
+- White-label guides for firms — Corporate tier
 - API for HR onboarding systems
-- Subscription tiers (Individual/Corporate)
+
+### P3 (Future)
 - Shareable client links
+- Email notifications
+- Google Analytics integration (user has Measurement ID pending)
 
-## Next Tasks
-1. Digital Closet feature with object storage
-2. AI image generation for outfit visualization
-3. User profile settings page
-4. Email notifications for new features
+## Key API Endpoints
+- Auth: POST /api/auth/register, /login, /logout, /refresh; GET /api/auth/me
+- Guides: POST /api/wardrobe/generate; GET /api/wardrobe/guides; GET /api/wardrobe/guides/{id}; GET /api/wardrobe/guides/{id}/pdf; DELETE /api/wardrobe/guides/{id}
+- Outfits: POST /api/outfit/generate; GET /api/outfit/history; GET /api/outfit/{id}; POST /api/outfit/{id}/regenerate-image
+- Profile: GET /api/user/profile; PUT /api/user/profile
+- Closet: POST /api/closet/items; GET /api/closet/items; GET/PUT/DELETE /api/closet/items/{id}; POST /api/closet/items/{id}/image; GET /api/closet/items/{id}/image; GET /api/closet/stats
+- Subscriptions: GET /api/subscriptions/packages; GET /api/subscriptions/current; POST /api/subscriptions/checkout; GET /api/subscriptions/status/{session_id}; POST /api/webhook/stripe
 
-## Update - Jan 2026 (v1.1)
-### New Features Added
-- **Quick Outfit Widget**: One-click outfit generation from dashboard (2-step: occasion → weather)
-- **AI Outfit Visualization**: GPT Image 1 generates editorial-style flat lay images of recommended outfits
-- **Regenerate Image**: Ability to regenerate outfit images on demand
-- Image displayed in:
-  - Quick Outfit widget results
-  - Outfit Generator results  
-  - Outfit View page with regenerate button
-
-### Technical Updates
-- Backend: Added OpenAIImageGeneration integration for GPT Image 1
-- New endpoint: POST /api/outfit/{id}/regenerate-image
-- outfit_image field (base64 PNG) added to outfit responses
-- Fixed PDF generation error handling for edge cases
-
-## Update - Jan 2026 (v1.2)
-### New Features Added
-
-**1. User Profile Page** (`/profile`)
-- Display name editing
-- Temperature unit preference (°C / °F) with visual toggle buttons
-- Default formality level slider (1-10)
-- Default dress code preference
-- Settings synced to localStorage and backend
-
-**2. Digital Closet** (`/closet`)
-- Create/Edit/Delete wardrobe items
-- Item properties: name, type, color, formality, season, brand, notes
-- Image upload for each item (using object storage)
-- Filter by item type and color
-- Stats overview showing count by item type
-- Image preview in grid cards
-
-**3. Dashboard Updates**
-- Added Closet and Settings navigation links in header
-- Added Digital Closet as third quick action card
-- Three-column layout for quick actions
-
-### Technical Updates
-- Object storage integration via Emergent integrations
-- New endpoints: /api/user/profile, /api/closet/*
-- Image upload with 5MB limit, supported formats: jpg, png, gif, webp
+## DB Collections
+- `users`: email, password_hash, name, role, preferences, subscription
+- `wardrobe_guides`: user_id, input_data, guide_content, created_at
+- `outfits`: user_id, input_data, outfit_content, outfit_image, created_at
+- `closet_items`: user_id, name, item_type, color, formality, season, brand, notes, image_path
+- `payment_transactions`: session_id, user_id, email, package_id, tier, billing, amount, currency, payment_status, status, subscription_activated
+- `login_attempts`: identifier, count, last_attempt
