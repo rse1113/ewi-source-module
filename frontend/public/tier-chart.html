@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EWI Subscription Tiers</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #111111;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 40px;
+  }
+  .container {
+    max-width: 900px;
+    width: 100%;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .header h1 {
+    color: #C9A96E;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .header p {
+    color: #888;
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  thead th {
+    padding: 20px 16px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border-bottom: 2px solid #C9A96E;
+  }
+  thead th:first-child {
+    text-align: left;
+    color: #aaa;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  thead th:nth-child(2) { color: #999; }
+  thead th:nth-child(3) { color: #C9A96E; }
+  thead th:nth-child(4) { color: #fff; }
+  .tier-price {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: #666;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+    text-transform: none;
+  }
+  tbody tr {
+    border-bottom: 1px solid #222;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td {
+    padding: 16px;
+    text-align: center;
+    font-size: 14px;
+    color: #ccc;
+  }
+  tbody td:first-child {
+    text-align: left;
+    color: #ddd;
+    font-weight: 500;
+  }
+  .check {
+    color: #C9A96E;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .cross {
+    color: #444;
+    font-size: 18px;
+  }
+  .limited {
+    color: #777;
+    font-size: 12px;
+    font-style: italic;
+  }
+  .unlimited {
+    color: #C9A96E;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .footer {
+    text-align: center;
+    margin-top: 28px;
+    color: #555;
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Executive Wardrobe Intelligence</h1>
+    <p>Subscription Tiers</p>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>Free<span class="tier-price">$0 / mo</span></th>
+        <th>Individual<span class="tier-price">$XX / mo</span></th>
+        <th>Corporate<span class="tier-price">$XX / mo</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Quick Outfit Widget</td>
+        <td><span class="check">&#10003;</span></td>
+        <td><span class="check">&#10003;</span></td>
+        <td><span class="check">&#10003;</span></td>
+      </tr>
+      <tr>
+        <td>Wardrobe Guide Generator</td>
+        <td><span class="limited">Limited</span></td>
+        <td><span class="check">&#10003;</span></td>
+        <td><span class="check">&#10003;</span></td>
+      </tr>
+      <tr>
+        <td>AI Outfit Visualizations</td>
+        <td><span class="cross">&#10007;</span></td>
+        <td><span class="check">&#10003;</span></td>
+        <td><span class="check">&#10003;</span></td>
+      </tr>
+      <tr>
+        <td>Digital Closet</td>
+        <td><span class="limited">Limited</span></td>
+        <td><span class="check">&#10003;</span></td>
+        <td><span class="unlimited">Unlimited</span></td>
+      </tr>
+      <tr>
+        <td>PDF Exports</td>
+        <td><span class="cross">&#10007;</span></td>
+        <td><span class="check">&#10003;</span></td>
+        <td><span class="check">&#10003;</span></td>
+      </tr>
+      <tr>
+        <td>White-Label Branding</td>
+        <td><span class="cross">&#10007;</span></td>
+        <td><span class="cross">&#10007;</span></td>
+        <td><span class="check">&#10003;</span></td>
+      </tr>
+      <tr>
+        <td>Client Management (CRM)</td>
+        <td><span class="cross">&#10007;</span></td>
+        <td><span class="cross">&#10007;</span></td>
+        <td><span class="check">&#10003;</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="footer">EXECUTIVE WARDROBE INTELLIGENCE &mdash; DRESS WITH INTENT</div>
+</div>
+</body>
+</html>
