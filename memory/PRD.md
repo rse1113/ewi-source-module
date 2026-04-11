@@ -38,6 +38,14 @@ Build a luxury-grade application that generates custom corporate wardrobe system
 | Individual | $19.99/mo | $199.99/yr | Full access: Wardrobe Generator, Outfit Engine, Digital Closet, PDF Export, AI Visualizations |
 | Corporate | $49.99/mo | $499.99/yr | Everything in Individual + White-Label Branding + Client Management (CRM) + Priority Support |
 
+### 7-Day Free Trial
+- New users automatically receive a 7-day Individual tier trial upon registration
+- Trial grants full Individual features (wardrobe generator, outfit engine, digital closet, PDF export, AI visualizations)
+- Dashboard shows trial banner with days remaining + "Upgrade Now" CTA
+- Pricing page shows "7-Day Free Trial" badge for unauthenticated visitors
+- Profile page shows trial end date and "Subscribe to Keep Access" link
+- After 7 days, user reverts to free tier
+
 ### Stripe Integration
 - Checkout sessions via emergentintegrations StripeCheckout
 - Payment status polling on success page
