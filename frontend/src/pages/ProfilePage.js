@@ -133,25 +133,37 @@ const ProfilePage = () => {
               <div>
                 <h3 className="font-outfit text-lg font-light text-[#f5f5f5]">Subscription</h3>
                 <p className="text-[#737373] text-sm">
-                  {profile?.subscription_tier === 'free' ? 'Free plan' : `${profile?.subscription_tier?.charAt(0).toUpperCase()}${profile?.subscription_tier?.slice(1)} plan`}
+                  {profile?.subscription?.status === 'trial' && profile?.subscription_tier !== 'free'
+                    ? 'Free trial'
+                    : profile?.subscription_tier === 'free' 
+                      ? 'Free plan' 
+                      : `${profile?.subscription_tier?.charAt(0).toUpperCase()}${profile?.subscription_tier?.slice(1)} plan`
+                  }
                 </p>
               </div>
             </div>
-            {profile?.subscription?.status === 'active' ? (
+            {profile?.subscription?.status === 'active' || profile?.subscription?.status === 'trial' ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between py-2 border-b border-[#1f1f1f]">
                   <span className="text-[#737373] text-sm">Plan</span>
-                  <span className="text-[#f5f5f5] text-sm capitalize">{profile.subscription.tier} ({profile.subscription.billing})</span>
+                  <span className="text-[#f5f5f5] text-sm capitalize">
+                    {profile.subscription.tier} {profile.subscription.status === 'trial' ? '(Trial)' : `(${profile.subscription.billing})`}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-[#1f1f1f]">
                   <span className="text-[#737373] text-sm">Status</span>
-                  <span className="text-[#e5e5e5] text-sm">Active</span>
+                  <span className="text-[#e5e5e5] text-sm">{profile.subscription.status === 'trial' ? 'Free Trial' : 'Active'}</span>
                 </div>
                 {profile.subscription.expires_at && (
                   <div className="flex items-center justify-between py-2">
-                    <span className="text-[#737373] text-sm">Renews</span>
+                    <span className="text-[#737373] text-sm">{profile.subscription.status === 'trial' ? 'Trial Ends' : 'Renews'}</span>
                     <span className="text-[#a3a3a3] text-sm">{new Date(profile.subscription.expires_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                   </div>
+                )}
+                {profile.subscription.status === 'trial' && (
+                  <Link to="/pricing" className="mt-2 inline-block bg-[#e5e5e5] text-[#0a0a0a] px-6 py-2 text-sm hover:bg-white transition-colors" data-testid="trial-upgrade-link">
+                    Subscribe to Keep Access
+                  </Link>
                 )}
               </div>
             ) : (

@@ -252,7 +252,7 @@ SUBSCRIPTION_PACKAGES = {
 def get_user_subscription_tier(user: dict) -> str:
     """Get the user's active subscription tier: 'free', 'individual', or 'corporate'"""
     sub = user.get("subscription", {})
-    if not sub or sub.get("status") != "active":
+    if not sub or sub.get("status") not in ("active", "trial"):
         return "free"
     # Check expiry
     expires_at = sub.get("expires_at")
@@ -262,6 +262,19 @@ def get_user_subscription_tier(user: dict) -> str:
         if expires_at < datetime.now(timezone.utc):
             return "free"
     return sub.get("tier", "free")
+
+def get_trial_days_remaining(user: dict) -> int:
+    """Get remaining trial days, 0 if not on trial or expired"""
+    sub = user.get("subscription", {})
+    if sub.get("status") != "trial":
+        return 0
+    expires_at = sub.get("expires_at")
+    if not expires_at:
+        return 0
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+    remaining = (expires_at - datetime.now(timezone.utc)).days
+    return max(0, remaining)
 
 TIER_FEATURES = {
     "free": ["quick_outfit"],
@@ -283,11 +296,19 @@ async def register(input: UserRegister, response: Response):
         raise HTTPException(status_code=400, detail="Email already registered")
     
     hashed = hash_password(input.password)
+    trial_expires = datetime.now(timezone.utc) + timedelta(days=7)
     user_doc = {
         "email": email,
         "password_hash": hashed,
         "name": input.name,
         "role": "user",
+        "subscription": {
+            "tier": "individual",
+            "billing": "trial",
+            "status": "trial",
+            "activated_at": datetime.now(timezone.utc).isoformat(),
+            "expires_at": trial_expires.isoformat()
+        },
         "created_at": datetime.now(timezone.utc)
     }
     result = await db.users.insert_one(user_doc)
@@ -299,7 +320,7 @@ async def register(input: UserRegister, response: Response):
     response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=3600, path="/")
     response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
     
-    return {"id": user_id, "email": email, "name": input.name, "role": "user", "subscription_tier": "free"}
+    return {"id": user_id, "email": email, "name": input.name, "role": "user", "subscription_tier": "individual"}
 
 @api_router.post("/auth/login")
 async def login(input: UserLogin, response: Response, request: Request):
@@ -1064,11 +1085,15 @@ async def get_current_subscription(user: dict = Depends(get_current_user)):
     user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
     sub = user_doc.get("subscription", {})
     tier = get_user_subscription_tier(user_doc)
+    is_trial = sub.get("status") == "trial" and tier != "free"
+    trial_days = get_trial_days_remaining(user_doc) if is_trial else 0
 
     return {
         "tier": tier,
         "billing": sub.get("billing"),
         "status": sub.get("status", "none"),
+        "is_trial": is_trial,
+        "trial_days_remaining": trial_days,
         "expires_at": sub.get("expires_at"),
         "activated_at": sub.get("activated_at"),
         "features": TIER_FEATURES.get(tier, TIER_FEATURES["free"])

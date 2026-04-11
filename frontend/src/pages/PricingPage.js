@@ -63,6 +63,8 @@ const PricingPage = () => {
   const [billing, setBilling] = useState('monthly');
   const [loadingPkg, setLoadingPkg] = useState(null);
   const [currentTier, setCurrentTier] = useState('free');
+  const [isTrial, setIsTrial] = useState(false);
+  const [trialDays, setTrialDays] = useState(0);
 
   useEffect(() => {
     if (user) {
@@ -70,6 +72,8 @@ const PricingPage = () => {
         try {
           const res = await axios.get(`${API_URL}/api/subscriptions/current`, { withCredentials: true });
           setCurrentTier(res.data.tier);
+          setIsTrial(res.data.is_trial || false);
+          setTrialDays(res.data.trial_days_remaining || 0);
         } catch {
           setCurrentTier(user.subscription_tier || 'free');
         }
@@ -143,7 +147,7 @@ const PricingPage = () => {
             Invest in Your Image
           </h1>
           <p className="text-[#737373] text-base max-w-xl mx-auto mb-10">
-            Choose the plan that matches your executive ambitions. Upgrade or cancel anytime.
+            Choose the plan that matches your executive ambitions. {!user ? 'Start with a 7-day free trial.' : 'Upgrade or cancel anytime.'}
           </p>
 
           {/* Billing Toggle */}
@@ -222,11 +226,15 @@ const PricingPage = () => {
 
           {/* Individual Tier */}
           <div className="bg-[#141414] border border-[#404040] p-8 flex flex-col relative" data-testid="tier-individual">
-            {billing === 'annual' && individualSavings && (
+            {!user ? (
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#e5e5e5] text-[#0a0a0a] text-xs px-3 py-1 font-medium">
+                7-Day Free Trial
+              </div>
+            ) : billing === 'annual' && individualSavings ? (
               <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#e5e5e5] text-[#0a0a0a] text-xs px-3 py-1 font-medium">
                 {individualSavings}
               </div>
-            )}
+            ) : null}
             <div className="mb-8">
               <div className="flex items-center gap-2 mb-4">
                 <Crown size={20} className="text-[#e5e5e5]" strokeWidth={1} />
@@ -268,10 +276,36 @@ const PricingPage = () => {
                 <span className="text-[#525252] text-sm">Client Management</span>
               </div>
             </div>
-            {currentTier === 'individual' ? (
+            {isTrial && currentTier === 'individual' ? (
+              <div className="space-y-2">
+                <div className="text-center py-2 border border-[#404040] text-[#a3a3a3] text-xs">
+                  Trial &middot; {trialDays} day{trialDays !== 1 ? 's' : ''} remaining
+                </div>
+                <button
+                  onClick={() => handleSubscribe(individualPkg)}
+                  disabled={loadingPkg === individualPkg}
+                  className="w-full bg-[#e5e5e5] text-[#0a0a0a] py-3 text-sm font-medium hover:bg-white transition-colors disabled:opacity-40 flex items-center justify-center gap-2"
+                  data-testid="subscribe-individual"
+                >
+                  {loadingPkg === individualPkg ? (
+                    <><Loader2 size={16} className="animate-spin" /> Processing...</>
+                  ) : (
+                    'Subscribe Now'
+                  )}
+                </button>
+              </div>
+            ) : currentTier === 'individual' && !isTrial ? (
               <div className="text-center py-3 border border-[#404040] text-[#a3a3a3] text-sm">
                 Current Plan
               </div>
+            ) : !user ? (
+              <Link
+                to="/register"
+                className="w-full bg-[#e5e5e5] text-[#0a0a0a] py-3 text-sm font-medium hover:bg-white transition-colors flex items-center justify-center gap-2"
+                data-testid="subscribe-individual"
+              >
+                Start Free Trial
+              </Link>
             ) : (
               <button
                 onClick={() => handleSubscribe(individualPkg)}
@@ -375,13 +409,13 @@ const PricingPage = () => {
         {/* FAQ/CTA */}
         <div className="text-center" data-testid="pricing-cta">
           <p className="text-[#737373] text-sm mb-4">
-            Questions about which plan is right for you?
+            {!user ? 'Every new account includes a 7-day free trial of Individual features.' : 'Questions about which plan is right for you?'}
           </p>
           <Link 
             to={user ? '/dashboard' : '/register'}
             className="inline-block border border-[#262626] text-[#a3a3a3] hover:text-[#f5f5f5] hover:border-[#404040] px-8 py-3 text-sm transition-all"
           >
-            {user ? 'Back to Dashboard' : 'Start Free'}
+            {user ? 'Back to Dashboard' : 'Start Your Free Trial'}
           </Link>
         </div>
       </main>

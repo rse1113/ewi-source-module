@@ -273,6 +273,8 @@ const DashboardPage = () => {
   const [outfits, setOutfits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [subscriptionTier, setSubscriptionTier] = useState('free');
+  const [isTrial, setIsTrial] = useState(false);
+  const [trialDays, setTrialDays] = useState(0);
 
   const fetchData = useCallback(async () => {
     try {
@@ -284,6 +286,8 @@ const DashboardPage = () => {
       setGuides(guidesRes.data);
       setOutfits(outfitsRes.data);
       setSubscriptionTier(subRes.data.tier || 'free');
+      setIsTrial(subRes.data.is_trial || false);
+      setTrialDays(subRes.data.trial_days_remaining || 0);
     } catch {
       // Failed to fetch data
     } finally {
@@ -379,7 +383,7 @@ const DashboardPage = () => {
                 className="text-[10px] uppercase tracking-widest px-2 py-1 border border-[#404040] text-[#a3a3a3]"
                 data-testid="tier-badge"
               >
-                {subscriptionTier}
+                {isTrial ? 'Trial' : subscriptionTier}
               </span>
             )}
           </div>
@@ -390,6 +394,35 @@ const DashboardPage = () => {
             }
           </p>
         </div>
+
+        {/* Trial Banner */}
+        {isTrial && (
+          <div 
+            className="mb-8 bg-[#141414] border border-[#262626] p-5 flex items-center justify-between animate-fade-in"
+            data-testid="trial-banner"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 bg-[#262626] flex items-center justify-center shrink-0">
+                <Crown size={20} className="text-[#e5e5e5]" strokeWidth={1} />
+              </div>
+              <div>
+                <p className="text-[#f5f5f5] text-sm font-medium">
+                  {trialDays} day{trialDays !== 1 ? 's' : ''} left on your free trial
+                </p>
+                <p className="text-[#737373] text-xs">
+                  You have full Individual access. Subscribe to keep your features.
+                </p>
+              </div>
+            </div>
+            <Link 
+              to="/pricing"
+              className="bg-[#e5e5e5] text-[#0a0a0a] px-5 py-2 text-sm hover:bg-white transition-colors shrink-0"
+              data-testid="trial-upgrade-btn"
+            >
+              Upgrade Now
+            </Link>
+          </div>
+        )}
 
         {/* Quick Outfit Widget */}
         <div className="mb-8 animate-fade-in-delay-1">
