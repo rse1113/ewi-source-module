@@ -14,6 +14,8 @@ import OutfitGeneratorPage from './pages/OutfitGeneratorPage';
 import OutfitViewPage from './pages/OutfitViewPage';
 import ProfilePage from './pages/ProfilePage';
 import ClosetPage from './pages/ClosetPage';
+import PricingPage from './pages/PricingPage';
+import SubscriptionSuccessPage from './pages/SubscriptionSuccessPage';
 
 import './index.css';
 
@@ -60,6 +62,7 @@ function AppRoutes() {
     <Routes>
       {/* Public Routes */}
       <Route path="/" element={<LandingPage />} />
+      <Route path="/pricing" element={<PricingPage />} />
       
       {/* Auth Routes */}
       <Route path="/login" element={
@@ -107,6 +110,11 @@ function AppRoutes() {
       <Route path="/closet" element={
         <ProtectedRoute>
           <ClosetPage />
+        </ProtectedRoute>
+      } />
+      <Route path="/subscription/success" element={
+        <ProtectedRoute>
+          <SubscriptionSuccessPage />
         </ProtectedRoute>
       } />
       

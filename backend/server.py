@@ -18,6 +18,7 @@ import secrets
 from bson import ObjectId
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from emergentintegrations.llm.openai.image_generation import OpenAIImageGeneration
+from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 import base64
 import requests
 
@@ -125,6 +126,7 @@ async def get_current_user(request: Request) -> dict:
             raise HTTPException(status_code=401, detail="User not found")
         user["_id"] = str(user["_id"])
         user.pop("password_hash", None)
+        user["subscription_tier"] = get_user_subscription_tier(user)
         return user
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
@@ -210,6 +212,67 @@ class ClosetItemUpdate(BaseModel):
     brand: Optional[str] = None
     notes: Optional[str] = None
 
+# ============== Subscription Configuration ==============
+
+SUBSCRIPTION_PACKAGES = {
+    "individual_monthly": {
+        "name": "Individual Monthly",
+        "tier": "individual",
+        "billing": "monthly",
+        "amount": 19.99,
+        "currency": "usd",
+        "display_price": "$19.99/mo"
+    },
+    "individual_annual": {
+        "name": "Individual Annual",
+        "tier": "individual",
+        "billing": "annual",
+        "amount": 199.99,
+        "currency": "usd",
+        "display_price": "$199.99/yr"
+    },
+    "corporate_monthly": {
+        "name": "Corporate Monthly",
+        "tier": "corporate",
+        "billing": "monthly",
+        "amount": 49.99,
+        "currency": "usd",
+        "display_price": "$49.99/mo"
+    },
+    "corporate_annual": {
+        "name": "Corporate Annual",
+        "tier": "corporate",
+        "billing": "annual",
+        "amount": 499.99,
+        "currency": "usd",
+        "display_price": "$499.99/yr"
+    }
+}
+
+def get_user_subscription_tier(user: dict) -> str:
+    """Get the user's active subscription tier: 'free', 'individual', or 'corporate'"""
+    sub = user.get("subscription", {})
+    if not sub or sub.get("status") != "active":
+        return "free"
+    # Check expiry
+    expires_at = sub.get("expires_at")
+    if expires_at:
+        if isinstance(expires_at, str):
+            expires_at = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+        if expires_at < datetime.now(timezone.utc):
+            return "free"
+    return sub.get("tier", "free")
+
+TIER_FEATURES = {
+    "free": ["quick_outfit"],
+    "individual": ["quick_outfit", "wardrobe_generator", "outfit_engine", "digital_closet", "pdf_export", "outfit_images"],
+    "corporate": ["quick_outfit", "wardrobe_generator", "outfit_engine", "digital_closet", "pdf_export", "outfit_images", "white_label", "crm"]
+}
+
+class SubscriptionCheckoutRequest(BaseModel):
+    package_id: str
+    origin_url: str
+
 # ============== Auth Endpoints ==============
 
 @api_router.post("/auth/register")
@@ -236,7 +299,7 @@ async def register(input: UserRegister, response: Response):
     response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=3600, path="/")
     response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
     
-    return {"id": user_id, "email": email, "name": input.name, "role": "user"}
+    return {"id": user_id, "email": email, "name": input.name, "role": "user", "subscription_tier": "free"}
 
 @api_router.post("/auth/login")
 async def login(input: UserLogin, response: Response, request: Request):
@@ -270,7 +333,7 @@ async def login(input: UserLogin, response: Response, request: Request):
     response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=3600, path="/")
     response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
     
-    return {"id": user_id, "email": user["email"], "name": user["name"], "role": user["role"]}
+    return {"id": user_id, "email": user["email"], "name": user["name"], "role": user["role"], "subscription_tier": get_user_subscription_tier(user)}
 
 @api_router.post("/auth/logout")
 async def logout(response: Response):
@@ -315,6 +378,8 @@ async def get_user_profile(user: dict = Depends(get_current_user)):
         "email": user_doc["email"],
         "name": user_doc["name"],
         "role": user_doc["role"],
+        "subscription_tier": get_user_subscription_tier(user_doc),
+        "subscription": user_doc.get("subscription", {}),
         "preferences": {
             "temp_unit": preferences.get("temp_unit", "C"),
             "default_formality": preferences.get("default_formality", 7),
@@ -862,6 +927,224 @@ async def regenerate_outfit_image(outfit_id: str, user: dict = Depends(get_curre
     
     return {"outfit_image": outfit_image}
 
+# ============== Subscription Endpoints ==============
+
+@api_router.post("/subscriptions/checkout")
+async def create_subscription_checkout(
+    req: SubscriptionCheckoutRequest,
+    request: Request,
+    user: dict = Depends(get_current_user)
+):
+    """Create a Stripe checkout session for a subscription package"""
+    package = SUBSCRIPTION_PACKAGES.get(req.package_id)
+    if not package:
+        raise HTTPException(status_code=400, detail="Invalid package")
+
+    api_key = os.environ.get("STRIPE_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Payment service not configured")
+
+    host_url = str(request.base_url).rstrip("/")
+    webhook_url = f"{host_url}api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
+
+    origin = req.origin_url.rstrip("/")
+    success_url = f"{origin}/subscription/success?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{origin}/pricing"
+
+    metadata = {
+        "user_id": user["_id"],
+        "user_email": user["email"],
+        "package_id": req.package_id,
+        "tier": package["tier"],
+        "billing": package["billing"]
+    }
+
+    checkout_req = CheckoutSessionRequest(
+        amount=float(package["amount"]),
+        currency=package["currency"],
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata=metadata
+    )
+
+    session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_req)
+
+    # Create payment_transactions record
+    await db.payment_transactions.insert_one({
+        "session_id": session.session_id,
+        "user_id": user["_id"],
+        "email": user["email"],
+        "package_id": req.package_id,
+        "tier": package["tier"],
+        "billing": package["billing"],
+        "amount": package["amount"],
+        "currency": package["currency"],
+        "payment_status": "initiated",
+        "status": "pending",
+        "metadata": metadata,
+        "created_at": datetime.now(timezone.utc)
+    })
+
+    return {"url": session.url, "session_id": session.session_id}
+
+@api_router.get("/subscriptions/status/{session_id}")
+async def get_subscription_status(
+    session_id: str,
+    request: Request,
+    user: dict = Depends(get_current_user)
+):
+    """Poll Stripe checkout status and update subscription"""
+    api_key = os.environ.get("STRIPE_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Payment service not configured")
+
+    host_url = str(request.base_url).rstrip("/")
+    webhook_url = f"{host_url}api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
+
+    checkout_status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
+
+    # Update payment transaction
+    txn = await db.payment_transactions.find_one({"session_id": session_id})
+    if not txn:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+
+    await db.payment_transactions.update_one(
+        {"session_id": session_id},
+        {"$set": {
+            "payment_status": checkout_status.payment_status,
+            "status": checkout_status.status,
+            "amount_total": checkout_status.amount_total,
+            "updated_at": datetime.now(timezone.utc)
+        }}
+    )
+
+    # If paid and not already activated, activate the subscription
+    if checkout_status.payment_status == "paid":
+        already_activated = txn.get("subscription_activated", False)
+        if not already_activated:
+            billing = txn.get("billing", "monthly")
+            tier = txn.get("tier", "individual")
+            if billing == "annual":
+                expires_at = datetime.now(timezone.utc) + timedelta(days=365)
+            else:
+                expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+
+            await db.users.update_one(
+                {"_id": ObjectId(user["_id"])},
+                {"$set": {
+                    "subscription": {
+                        "tier": tier,
+                        "billing": billing,
+                        "status": "active",
+                        "package_id": txn.get("package_id"),
+                        "activated_at": datetime.now(timezone.utc).isoformat(),
+                        "expires_at": expires_at.isoformat(),
+                        "session_id": session_id
+                    }
+                }}
+            )
+
+            await db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {"$set": {"subscription_activated": True}}
+            )
+
+    return {
+        "status": checkout_status.status,
+        "payment_status": checkout_status.payment_status,
+        "amount_total": checkout_status.amount_total,
+        "currency": checkout_status.currency
+    }
+
+@api_router.get("/subscriptions/current")
+async def get_current_subscription(user: dict = Depends(get_current_user)):
+    """Get the current user's subscription details"""
+    user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
+    sub = user_doc.get("subscription", {})
+    tier = get_user_subscription_tier(user_doc)
+
+    return {
+        "tier": tier,
+        "billing": sub.get("billing"),
+        "status": sub.get("status", "none"),
+        "expires_at": sub.get("expires_at"),
+        "activated_at": sub.get("activated_at"),
+        "features": TIER_FEATURES.get(tier, TIER_FEATURES["free"])
+    }
+
+@api_router.get("/subscriptions/packages")
+async def get_subscription_packages():
+    """Get available subscription packages (public)"""
+    return {
+        pkg_id: {
+            "id": pkg_id,
+            "name": pkg["name"],
+            "tier": pkg["tier"],
+            "billing": pkg["billing"],
+            "amount": pkg["amount"],
+            "currency": pkg["currency"],
+            "display_price": pkg["display_price"]
+        }
+        for pkg_id, pkg in SUBSCRIPTION_PACKAGES.items()
+    }
+
+@app.post("/api/webhook/stripe")
+async def stripe_webhook(request: Request):
+    """Handle Stripe webhook events"""
+    try:
+        body = await request.body()
+        api_key = os.environ.get("STRIPE_API_KEY")
+        host_url = str(request.base_url).rstrip("/")
+        webhook_url = f"{host_url}api/webhook/stripe"
+        stripe_checkout = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
+
+        webhook_response = await stripe_checkout.handle_webhook(
+            body, request.headers.get("Stripe-Signature")
+        )
+
+        session_id = webhook_response.session_id
+        if session_id and webhook_response.payment_status == "paid":
+            txn = await db.payment_transactions.find_one({"session_id": session_id})
+            if txn and not txn.get("subscription_activated", False):
+                billing = txn.get("billing", "monthly")
+                tier = txn.get("tier", "individual")
+                if billing == "annual":
+                    expires_at = datetime.now(timezone.utc) + timedelta(days=365)
+                else:
+                    expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+
+                await db.users.update_one(
+                    {"_id": ObjectId(txn["user_id"])},
+                    {"$set": {
+                        "subscription": {
+                            "tier": tier,
+                            "billing": billing,
+                            "status": "active",
+                            "package_id": txn.get("package_id"),
+                            "activated_at": datetime.now(timezone.utc).isoformat(),
+                            "expires_at": expires_at.isoformat(),
+                            "session_id": session_id
+                        }
+                    }}
+                )
+
+                await db.payment_transactions.update_one(
+                    {"session_id": session_id},
+                    {"$set": {
+                        "subscription_activated": True,
+                        "payment_status": "paid",
+                        "status": "complete",
+                        "updated_at": datetime.now(timezone.utc)
+                    }}
+                )
+
+        return {"status": "ok"}
+    except Exception as e:
+        logger.error(f"Webhook error: {e}")
+        return {"status": "error", "message": str(e)}
+
 # ============== PDF Generation ==============
 
 from fpdf import FPDF
@@ -1005,6 +1288,8 @@ async def startup():
     await db.outfits.create_index("user_id")
     await db.closet_items.create_index("user_id")
     await db.closet_items.create_index([("user_id", 1), ("item_type", 1)])
+    await db.payment_transactions.create_index("session_id", unique=True)
+    await db.payment_transactions.create_index("user_id")
     
     # Seed admin
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@executivewardrobe.com")

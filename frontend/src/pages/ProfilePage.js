@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
-import { ArrowLeft, User, Thermometer, Save, Loader2, Check } from 'lucide-react';
+import { ArrowLeft, User, Thermometer, Save, Loader2, Check, Crown } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Slider } from '../components/ui/slider';
 
@@ -125,6 +125,45 @@ const ProfilePage = () => {
         </div>
 
         <div className="space-y-8">
+          <div className="luxury-card animate-fade-in-delay-1">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-12 h-12 rounded-sm bg-[#262626] flex items-center justify-center">
+                <Crown className="text-[#a3a3a3]" size={24} strokeWidth={1} />
+              </div>
+              <div>
+                <h3 className="font-outfit text-lg font-light text-[#f5f5f5]">Subscription</h3>
+                <p className="text-[#737373] text-sm">
+                  {profile?.subscription_tier === 'free' ? 'Free plan' : `${profile?.subscription_tier?.charAt(0).toUpperCase()}${profile?.subscription_tier?.slice(1)} plan`}
+                </p>
+              </div>
+            </div>
+            {profile?.subscription?.status === 'active' ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between py-2 border-b border-[#1f1f1f]">
+                  <span className="text-[#737373] text-sm">Plan</span>
+                  <span className="text-[#f5f5f5] text-sm capitalize">{profile.subscription.tier} ({profile.subscription.billing})</span>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-[#1f1f1f]">
+                  <span className="text-[#737373] text-sm">Status</span>
+                  <span className="text-[#e5e5e5] text-sm">Active</span>
+                </div>
+                {profile.subscription.expires_at && (
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-[#737373] text-sm">Renews</span>
+                    <span className="text-[#a3a3a3] text-sm">{new Date(profile.subscription.expires_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div>
+                <p className="text-[#737373] text-sm mb-4">Upgrade to unlock all premium features.</p>
+                <Link to="/pricing" className="inline-block border border-[#262626] text-[#a3a3a3] hover:text-[#f5f5f5] hover:border-[#404040] px-6 py-2 text-sm transition-all" data-testid="upgrade-link">
+                  View Plans
+                </Link>
+              </div>
+            )}
+          </div>
+
           <div className="luxury-card animate-fade-in-delay-1">
             <div className="flex items-center gap-4 mb-6">
               <div className="w-12 h-12 rounded-sm bg-[#262626] flex items-center justify-center">

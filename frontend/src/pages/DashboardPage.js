@@ -6,7 +6,7 @@ import {
   Plus, FileText, Shirt, LogOut, User, ArrowRight, 
   Calendar, Trash2, ChevronRight, Briefcase, Clock,
   Zap, Sun, Cloud, CloudRain, Snowflake, Loader2, X, Thermometer,
-  Settings, Archive
+  Settings, Archive, Crown, Lock
 } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
@@ -272,15 +272,18 @@ const DashboardPage = () => {
   const [guides, setGuides] = useState([]);
   const [outfits, setOutfits] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [subscriptionTier, setSubscriptionTier] = useState('free');
 
   const fetchData = useCallback(async () => {
     try {
-      const [guidesRes, outfitsRes] = await Promise.all([
+      const [guidesRes, outfitsRes, subRes] = await Promise.all([
         axios.get(`${API_URL}/api/wardrobe/guides`, { withCredentials: true }),
-        axios.get(`${API_URL}/api/outfit/history`, { withCredentials: true })
+        axios.get(`${API_URL}/api/outfit/history`, { withCredentials: true }),
+        axios.get(`${API_URL}/api/subscriptions/current`, { withCredentials: true }).catch(() => ({ data: { tier: 'free' } }))
       ]);
       setGuides(guidesRes.data);
       setOutfits(outfitsRes.data);
+      setSubscriptionTier(subRes.data.tier || 'free');
     } catch {
       // Failed to fetch data
     } finally {
@@ -326,6 +329,14 @@ const DashboardPage = () => {
           </Link>
           <div className="flex items-center gap-4">
             <Link 
+              to="/pricing" 
+              className="text-[#737373] hover:text-[#f5f5f5] transition-colors flex items-center gap-1 text-sm"
+              data-testid="nav-pricing"
+            >
+              <Crown size={16} />
+              <span className="hidden sm:inline">Plans</span>
+            </Link>
+            <Link 
               to="/closet" 
               className="text-[#737373] hover:text-[#f5f5f5] transition-colors flex items-center gap-1 text-sm"
               data-testid="nav-closet"
@@ -359,10 +370,25 @@ const DashboardPage = () => {
       <main className="max-w-7xl mx-auto px-6 py-12">
         {/* Welcome */}
         <div className="mb-8 animate-fade-in" data-testid="welcome-section">
-          <h2 className="font-outfit text-3xl font-light text-[#f5f5f5] mb-2">
-            Welcome back, {user?.name?.split(' ')[0]}
-          </h2>
-          <p className="text-[#737373]">Your executive wardrobe intelligence dashboard</p>
+          <div className="flex items-center gap-3 mb-2">
+            <h2 className="font-outfit text-3xl font-light text-[#f5f5f5]">
+              Welcome back, {user?.name?.split(' ')[0]}
+            </h2>
+            {subscriptionTier !== 'free' && (
+              <span 
+                className="text-[10px] uppercase tracking-widest px-2 py-1 border border-[#404040] text-[#a3a3a3]"
+                data-testid="tier-badge"
+              >
+                {subscriptionTier}
+              </span>
+            )}
+          </div>
+          <p className="text-[#737373]">
+            {subscriptionTier === 'free' 
+              ? <span>Your executive wardrobe dashboard &middot; <Link to="/pricing" className="text-[#a3a3a3] hover:text-[#f5f5f5] underline underline-offset-4 decoration-[#333] hover:decoration-[#737373] transition-colors">Upgrade for full access</Link></span>
+              : 'Your executive wardrobe intelligence dashboard'
+            }
+          </p>
         </div>
 
         {/* Quick Outfit Widget */}
@@ -372,62 +398,128 @@ const DashboardPage = () => {
 
         {/* Quick Actions */}
         <div className="grid md:grid-cols-3 gap-6 mb-12 animate-fade-in-delay-2">
-          <Link 
-            to="/wardrobe-generator"
-            className="luxury-card hover:border-[#404040] transition-all duration-300 group"
-            data-testid="quick-action-wardrobe"
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <FileText className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
-                <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
-                  Wardrobe System
-                </h3>
-                <p className="text-[#737373] text-sm">
-                  Generate a 30-piece executive wardrobe guide
-                </p>
+          {subscriptionTier === 'free' ? (
+            <Link 
+              to="/pricing"
+              className="luxury-card hover:border-[#404040] transition-all duration-300 group relative"
+              data-testid="quick-action-wardrobe"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <FileText className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
+                  <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
+                    Wardrobe System
+                  </h3>
+                  <p className="text-[#737373] text-sm">
+                    Generate a 30-piece executive wardrobe guide
+                  </p>
+                </div>
+                <Lock className="text-[#525252]" size={18} />
               </div>
-              <ArrowRight className="text-[#737373] group-hover:text-[#f5f5f5] group-hover:translate-x-1 transition-all" size={20} />
-            </div>
-          </Link>
+              <div className="mt-3 text-[10px] uppercase tracking-widest text-[#525252]">Premium Feature</div>
+            </Link>
+          ) : (
+            <Link 
+              to="/wardrobe-generator"
+              className="luxury-card hover:border-[#404040] transition-all duration-300 group"
+              data-testid="quick-action-wardrobe"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <FileText className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
+                  <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
+                    Wardrobe System
+                  </h3>
+                  <p className="text-[#737373] text-sm">
+                    Generate a 30-piece executive wardrobe guide
+                  </p>
+                </div>
+                <ArrowRight className="text-[#737373] group-hover:text-[#f5f5f5] group-hover:translate-x-1 transition-all" size={20} />
+              </div>
+            </Link>
+          )}
 
-          <Link 
-            to="/outfit-generator"
-            className="luxury-card hover:border-[#404040] transition-all duration-300 group"
-            data-testid="quick-action-outfit"
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <Shirt className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
-                <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
-                  Outfit Engine
-                </h3>
-                <p className="text-[#737373] text-sm">
-                  AI-powered outfit recommendations
-                </p>
+          {subscriptionTier === 'free' ? (
+            <Link 
+              to="/pricing"
+              className="luxury-card hover:border-[#404040] transition-all duration-300 group relative"
+              data-testid="quick-action-outfit"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <Shirt className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
+                  <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
+                    Outfit Engine
+                  </h3>
+                  <p className="text-[#737373] text-sm">
+                    AI-powered outfit recommendations
+                  </p>
+                </div>
+                <Lock className="text-[#525252]" size={18} />
               </div>
-              <ArrowRight className="text-[#737373] group-hover:text-[#f5f5f5] group-hover:translate-x-1 transition-all" size={20} />
-            </div>
-          </Link>
+              <div className="mt-3 text-[10px] uppercase tracking-widest text-[#525252]">Premium Feature</div>
+            </Link>
+          ) : (
+            <Link 
+              to="/outfit-generator"
+              className="luxury-card hover:border-[#404040] transition-all duration-300 group"
+              data-testid="quick-action-outfit"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <Shirt className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
+                  <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
+                    Outfit Engine
+                  </h3>
+                  <p className="text-[#737373] text-sm">
+                    AI-powered outfit recommendations
+                  </p>
+                </div>
+                <ArrowRight className="text-[#737373] group-hover:text-[#f5f5f5] group-hover:translate-x-1 transition-all" size={20} />
+              </div>
+            </Link>
+          )}
 
-          <Link 
-            to="/closet"
-            className="luxury-card hover:border-[#404040] transition-all duration-300 group"
-            data-testid="quick-action-closet"
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <Archive className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
-                <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
-                  Digital Closet
-                </h3>
-                <p className="text-[#737373] text-sm">
-                  Manage your wardrobe items
-                </p>
+          {subscriptionTier === 'free' ? (
+            <Link 
+              to="/pricing"
+              className="luxury-card hover:border-[#404040] transition-all duration-300 group relative"
+              data-testid="quick-action-closet"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <Archive className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
+                  <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
+                    Digital Closet
+                  </h3>
+                  <p className="text-[#737373] text-sm">
+                    Manage your wardrobe items
+                  </p>
+                </div>
+                <Lock className="text-[#525252]" size={18} />
               </div>
-              <ArrowRight className="text-[#737373] group-hover:text-[#f5f5f5] group-hover:translate-x-1 transition-all" size={20} />
-            </div>
-          </Link>
+              <div className="mt-3 text-[10px] uppercase tracking-widest text-[#525252]">Premium Feature</div>
+            </Link>
+          ) : (
+            <Link 
+              to="/closet"
+              className="luxury-card hover:border-[#404040] transition-all duration-300 group"
+              data-testid="quick-action-closet"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <Archive className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
+                  <h3 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">
+                    Digital Closet
+                  </h3>
+                  <p className="text-[#737373] text-sm">
+                    Manage your wardrobe items
+                  </p>
+                </div>
+                <ArrowRight className="text-[#737373] group-hover:text-[#f5f5f5] group-hover:translate-x-1 transition-all" size={20} />
+              </div>
+            </Link>
+          )}
         </div>
 
         {/* Content Grid */}

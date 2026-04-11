@@ -28,6 +28,9 @@ const LandingPage = () => {
               </Link>
             ) : (
               <>
+                <Link to="/pricing" className="text-[#a3a3a3] hover:text-[#f5f5f5] transition-colors text-sm" data-testid="nav-pricing">
+                  Pricing
+                </Link>
                 <Link to="/login" className="text-[#a3a3a3] hover:text-[#f5f5f5] transition-colors text-sm" data-testid="nav-login">
                   Sign In
                 </Link>
@@ -201,6 +204,15 @@ const LandingPage = () => {
           >
             {user ? 'Go to Dashboard' : 'Get Started'} <ArrowRight size={18} />
           </Link>
+          {!user && (
+            <Link 
+              to="/pricing"
+              className="luxury-button-secondary inline-flex items-center gap-2 ml-4"
+              data-testid="footer-pricing-cta"
+            >
+              View Plans
+            </Link>
+          )}
         </div>
       </section>
 
