@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { ArrowLeft, Loader2, ImageIcon, Thermometer } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
@@ -31,6 +31,7 @@ const WEATHER_FAHRENHEIT = [
 
 const DRESS_CODES = ['Formal', 'Business Professional', 'Business Casual', 'Smart Casual'];
 const COLORS = ['Navy', 'Charcoal', 'Black', 'Grey', 'White', 'Light Blue', 'Burgundy', 'No Preference'];
+const OUTFIT_KEYS = ['shirt', 'trousers', 'jacket', 'shoes', 'belt'];
 
 // Get stored preference or default to Celsius
 const getStoredTempUnit = () => {
@@ -40,8 +41,22 @@ const getStoredTempUnit = () => {
   return 'C';
 };
 
+const OutfitItemDisplay = ({ itemKey, value }) => {
+  if (!value || value.item === 'null' || value.item === null) return null;
+  return (
+    <div className="luxury-card">
+      <p className="text-[#737373] text-xs uppercase tracking-wider mb-2">
+        {itemKey.replace('_', ' ')}
+      </p>
+      <p className="text-[#f5f5f5]">{value.item}</p>
+      {value.color && (
+        <p className="text-[#a3a3a3] text-sm mt-1">{value.color}</p>
+      )}
+    </div>
+  );
+};
+
 const OutfitGeneratorPage = () => {
-  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
@@ -59,11 +74,11 @@ const OutfitGeneratorPage = () => {
     const newUnit = tempUnit === 'C' ? 'F' : 'C';
     setTempUnit(newUnit);
     localStorage.setItem('tempUnit', newUnit);
-    // Clear weather selection when toggling
     setFormData(prev => ({ ...prev, weather: '' }));
   };
 
   const weatherOptions = tempUnit === 'C' ? WEATHER_CELSIUS : WEATHER_FAHRENHEIT;
+  const formalityValue = useMemo(() => [formData.formality], [formData.formality]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -185,7 +200,7 @@ const OutfitGeneratorPage = () => {
                       Formality Level: <span className="text-[#f5f5f5]">{formData.formality}/10</span>
                     </label>
                     <Slider
-                      value={[formData.formality]}
+                      value={formalityValue}
                       onValueChange={([v]) => setFormData(prev => ({ ...prev, formality: v }))}
                       min={1}
                       max={10}
@@ -260,28 +275,15 @@ const OutfitGeneratorPage = () => {
                 </h3>
                 
                 <div className="space-y-4">
-                  {outfit && Object.entries(outfit).map(([key, value]) => {
-                    if (!value || key === 'accessories') return null;
-                    if (value.item === 'null' || value.item === null) return null;
-                    
-                    return (
-                      <div key={key} className="luxury-card">
-                        <p className="text-[#737373] text-xs uppercase tracking-wider mb-2">
-                          {key.replace('_', ' ')}
-                        </p>
-                        <p className="text-[#f5f5f5]">{value.item}</p>
-                        {value.color && (
-                          <p className="text-[#a3a3a3] text-sm mt-1">{value.color}</p>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {outfit && OUTFIT_KEYS.map((key) => (
+                    <OutfitItemDisplay key={key} itemKey={key} value={outfit[key]} />
+                  ))}
 
                   {outfit?.accessories && outfit.accessories.length > 0 && (
                     <div className="luxury-card">
                       <p className="text-[#737373] text-xs uppercase tracking-wider mb-2">Accessories</p>
                       {outfit.accessories.map((acc, i) => (
-                        <div key={i} className="mb-2">
+                        <div key={`accessory-${acc.item}-${i}`} className="mb-2">
                           <p className="text-[#f5f5f5]">{acc.item}</p>
                           {acc.notes && <p className="text-[#a3a3a3] text-sm">{acc.notes}</p>}
                         </div>
@@ -311,7 +313,7 @@ const OutfitGeneratorPage = () => {
                         <p className="text-[#737373] text-xs uppercase tracking-wider mb-2">Upgrade Suggestions</p>
                         <ul className="space-y-1">
                           {result.outfit_content.upgrade_suggestions.map((sug, i) => (
-                            <li key={i} className="text-[#a3a3a3] text-sm flex items-start gap-2">
+                            <li key={`suggestion-${i}`} className="text-[#a3a3a3] text-sm flex items-start gap-2">
                               <span className="text-[#737373]">·</span>
                               <span>{sug}</span>
                             </li>

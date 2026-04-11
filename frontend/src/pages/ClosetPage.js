@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { 
@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Slider } from '../components/ui/slider';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -24,12 +23,7 @@ const ClosetPage = () => {
   const [editingItem, setEditingItem] = useState(null);
   const [uploadingImage, setUploadingImage] = useState(null);
 
-  useEffect(() => {
-    fetchItems();
-    fetchStats();
-  }, [filter]);
-
-  const fetchItems = async () => {
+  const fetchItems = useCallback(async () => {
     try {
       const params = new URLSearchParams();
       if (filter.type) params.append('item_type', filter.type);
@@ -39,23 +33,28 @@ const ClosetPage = () => {
         withCredentials: true
       });
       setItems(response.data);
-    } catch (err) {
-      console.error('Failed to fetch items', err);
+    } catch {
+      // Failed to fetch items
     } finally {
       setLoading(false);
     }
-  };
+  }, [filter]);
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       const response = await axios.get(`${API_URL}/api/closet/stats`, {
         withCredentials: true
       });
       setStats(response.data);
-    } catch (err) {
-      console.error('Failed to fetch stats', err);
+    } catch {
+      // Failed to fetch stats
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchItems();
+    fetchStats();
+  }, [fetchItems, fetchStats]);
 
   const deleteItem = async (id) => {
     if (!window.confirm('Delete this item from your closet?')) return;
@@ -63,8 +62,8 @@ const ClosetPage = () => {
       await axios.delete(`${API_URL}/api/closet/items/${id}`, { withCredentials: true });
       setItems(items.filter(i => i.id !== id));
       fetchStats();
-    } catch (err) {
-      console.error('Failed to delete', err);
+    } catch {
+      // Failed to delete
     }
   };
 
@@ -201,13 +200,7 @@ const ClosetItemCard = ({ item, onEdit, onDelete, onImageUpload }) => {
   const [imageUrl, setImageUrl] = useState(null);
   const [loadingImage, setLoadingImage] = useState(false);
 
-  useEffect(() => {
-    if (item.has_image) {
-      loadImage();
-    }
-  }, [item.has_image]);
-
-  const loadImage = async () => {
+  const loadImage = useCallback(async () => {
     setLoadingImage(true);
     try {
       const response = await axios.get(`${API_URL}/api/closet/items/${item.id}/image`, {
@@ -215,40 +208,55 @@ const ClosetItemCard = ({ item, onEdit, onDelete, onImageUpload }) => {
         responseType: 'blob'
       });
       setImageUrl(URL.createObjectURL(response.data));
-    } catch (err) {
-      console.error('Failed to load image', err);
+    } catch {
+      // Failed to load image
     } finally {
       setLoadingImage(false);
     }
-  };
+  }, [item.id]);
 
   useEffect(() => {
+    if (item.has_image) {
+      loadImage();
+    }
+  }, [item.has_image, loadImage]);
+
+  useEffect(() => {
+    const currentUrl = imageUrl;
     return () => {
-      if (imageUrl) URL.revokeObjectURL(imageUrl);
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
     };
   }, [imageUrl]);
+
+  const renderImageContent = () => {
+    if (loadingImage) {
+      return (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Loader2 className="animate-spin text-[#737373]" size={24} />
+        </div>
+      );
+    }
+    if (imageUrl) {
+      return <img src={imageUrl} alt={item.name} className="w-full h-full object-cover" />;
+    }
+    return (
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <Shirt className="text-[#404040]" size={40} strokeWidth={1} />
+        <button 
+          onClick={onImageUpload}
+          className="mt-2 text-[#737373] hover:text-[#a3a3a3] text-xs flex items-center gap-1 transition-colors"
+        >
+          <Upload size={12} /> Add photo
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div className="luxury-card p-0 overflow-hidden group" data-testid={`closet-item-${item.id}`}>
       {/* Image */}
       <div className="aspect-square bg-[#0a0a0a] relative">
-        {loadingImage ? (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <Loader2 className="animate-spin text-[#737373]" size={24} />
-          </div>
-        ) : imageUrl ? (
-          <img src={imageUrl} alt={item.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <Shirt className="text-[#404040]" size={40} strokeWidth={1} />
-            <button 
-              onClick={onImageUpload}
-              className="mt-2 text-[#737373] hover:text-[#a3a3a3] text-xs flex items-center gap-1 transition-colors"
-            >
-              <Upload size={12} /> Add photo
-            </button>
-          </div>
-        )}
+        {renderImageContent()}
         
         {/* Hover Actions */}
         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
@@ -290,7 +298,7 @@ const ClosetItemCard = ({ item, onEdit, onDelete, onImageUpload }) => {
 
 const ItemModal = ({ isOpen, onClose, item, onSave }) => {
   const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState({
+  const initialFormData = useMemo(() => ({
     name: '',
     item_type: 'shirt',
     color: 'Navy',
@@ -298,7 +306,9 @@ const ItemModal = ({ isOpen, onClose, item, onSave }) => {
     season: 'all-season',
     brand: '',
     notes: ''
-  });
+  }), []);
+
+  const [formData, setFormData] = useState(initialFormData);
 
   useEffect(() => {
     if (item) {
@@ -312,17 +322,9 @@ const ItemModal = ({ isOpen, onClose, item, onSave }) => {
         notes: item.notes || ''
       });
     } else {
-      setFormData({
-        name: '',
-        item_type: 'shirt',
-        color: 'Navy',
-        formality: 7,
-        season: 'all-season',
-        brand: '',
-        notes: ''
-      });
+      setFormData(initialFormData);
     }
-  }, [item, isOpen]);
+  }, [item, isOpen, initialFormData]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -337,12 +339,14 @@ const ItemModal = ({ isOpen, onClose, item, onSave }) => {
       }
       onSave();
       onClose();
-    } catch (err) {
-      console.error('Failed to save', err);
+    } catch {
+      // Failed to save
     } finally {
       setSaving(false);
     }
   };
+
+  const formalityValue = useMemo(() => [formData.formality], [formData.formality]);
 
   if (!isOpen) return null;
 
@@ -408,7 +412,7 @@ const ItemModal = ({ isOpen, onClose, item, onSave }) => {
               Formality: <span className="text-[#f5f5f5]">{formData.formality}/10</span>
             </label>
             <Slider
-              value={[formData.formality]}
+              value={formalityValue}
               onValueChange={([v]) => setFormData(prev => ({ ...prev, formality: v }))}
               min={1}
               max={10}
@@ -503,18 +507,18 @@ const ImageUploadModal = ({ itemId, onClose, onUpload }) => {
     
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
+      const uploadFormData = new FormData();
+      uploadFormData.append('file', file);
       
-      await axios.post(`${API_URL}/api/closet/items/${itemId}/image`, formData, {
+      await axios.post(`${API_URL}/api/closet/items/${itemId}/image`, uploadFormData, {
         withCredentials: true,
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       
       onUpload();
       onClose();
-    } catch (err) {
-      console.error('Upload failed', err);
+    } catch {
+      // Upload failed
     } finally {
       setUploading(false);
     }

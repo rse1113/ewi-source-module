@@ -127,12 +127,11 @@ const LandingPage = () => {
                 title: "PDF Guides",
                 description: "Luxury-grade downloadable wardrobe documents for reference"
               }
-            ].map((feature, i) => (
+            ].map((feature) => (
               <div 
-                key={i} 
+                key={feature.title} 
                 className="luxury-card hover:border-[#404040] transition-all duration-300 animate-fade-in"
-                style={{ animationDelay: `${i * 0.1}s` }}
-                data-testid={`feature-card-${i}`}
+                data-testid={`feature-card-${feature.title.toLowerCase().replace(/\s+/g, '-')}`}
               >
                 <feature.icon className="text-[#a3a3a3] mb-4" size={24} strokeWidth={1} />
                 <h4 className="font-outfit text-lg font-light text-[#f5f5f5] mb-2">{feature.title}</h4>
@@ -158,8 +157,8 @@ const LandingPage = () => {
                   { title: "Finance", desc: "Managing Directors, VPs, Portfolio Managers" },
                   { title: "Consulting", desc: "Partners, Principals, Engagement Managers" },
                   { title: "Corporate", desc: "C-Suite Executives, Board Members" }
-                ].map((industry, i) => (
-                  <div key={i} className="flex items-start gap-4 py-4 border-b border-[#262626]">
+                ].map((industry) => (
+                  <div key={industry.title} className="flex items-start gap-4 py-4 border-b border-[#262626]">
                     <div className="w-24 text-[#a3a3a3] text-sm uppercase tracking-wider">{industry.title}</div>
                     <div className="text-[#737373] text-sm">{industry.desc}</div>
                   </div>

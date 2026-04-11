@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
@@ -273,11 +273,7 @@ const DashboardPage = () => {
   const [outfits, setOutfits] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const [guidesRes, outfitsRes] = await Promise.all([
         axios.get(`${API_URL}/api/wardrobe/guides`, { withCredentials: true }),
@@ -285,12 +281,16 @@ const DashboardPage = () => {
       ]);
       setGuides(guidesRes.data);
       setOutfits(outfitsRes.data);
-    } catch (err) {
-      console.error('Failed to fetch data', err);
+    } catch {
+      // Failed to fetch data
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const handleLogout = async () => {
     await logout();
@@ -302,8 +302,8 @@ const DashboardPage = () => {
     try {
       await axios.delete(`${API_URL}/api/wardrobe/guides/${id}`, { withCredentials: true });
       setGuides(guides.filter(g => g.id !== id));
-    } catch (err) {
-      console.error('Failed to delete', err);
+    } catch {
+      // Failed to delete
     }
   };
 

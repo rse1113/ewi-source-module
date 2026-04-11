@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
@@ -8,8 +8,35 @@ import { Slider } from '../components/ui/slider';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
+const DRESS_CODE_OPTIONS = ['Formal', 'Business Professional', 'Business Casual', 'Smart Casual'];
+
+const SaveButtonContent = ({ saving, saved }) => {
+  if (saving) {
+    return (
+      <>
+        <Loader2 className="animate-spin" size={18} />
+        Saving...
+      </>
+    );
+  }
+  if (saved) {
+    return (
+      <>
+        <Check size={18} />
+        Saved
+      </>
+    );
+  }
+  return (
+    <>
+      <Save size={18} />
+      Save Changes
+    </>
+  );
+};
+
 const ProfilePage = () => {
-  const { user, checkAuth } = useAuth();
+  const { checkAuth } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -21,11 +48,7 @@ const ProfilePage = () => {
     default_dress_code: 'Business Professional'
   });
 
-  useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const response = await axios.get(`${API_URL}/api/user/profile`, {
         withCredentials: true
@@ -37,14 +60,17 @@ const ProfilePage = () => {
         default_formality: response.data.preferences?.default_formality || 7,
         default_dress_code: response.data.preferences?.default_dress_code || 'Business Professional'
       });
-      // Sync to localStorage
       localStorage.setItem('tempUnit', response.data.preferences?.temp_unit || 'C');
-    } catch (err) {
-      console.error('Failed to fetch profile', err);
+    } catch {
+      // Failed to fetch profile
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -53,17 +79,18 @@ const ProfilePage = () => {
       await axios.put(`${API_URL}/api/user/profile`, formData, {
         withCredentials: true
       });
-      // Sync temp unit to localStorage
       localStorage.setItem('tempUnit', formData.temp_unit);
       setSaved(true);
-      checkAuth(); // Refresh user in context
+      checkAuth();
       setTimeout(() => setSaved(false), 2000);
-    } catch (err) {
-      console.error('Failed to save profile', err);
+    } catch {
+      // Failed to save profile
     } finally {
       setSaving(false);
     }
   };
+
+  const formalityValue = useMemo(() => [formData.default_formality], [formData.default_formality]);
 
   if (loading) {
     return (
@@ -75,7 +102,6 @@ const ProfilePage = () => {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a]">
-      {/* Header */}
       <header className="glass-header sticky top-0 z-50">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/dashboard" className="flex items-center gap-2 text-[#a3a3a3] hover:text-[#f5f5f5] transition-colors">
@@ -99,7 +125,6 @@ const ProfilePage = () => {
         </div>
 
         <div className="space-y-8">
-          {/* Account Info */}
           <div className="luxury-card animate-fade-in-delay-1">
             <div className="flex items-center gap-4 mb-6">
               <div className="w-12 h-12 rounded-sm bg-[#262626] flex items-center justify-center">
@@ -125,7 +150,6 @@ const ProfilePage = () => {
             </div>
           </div>
 
-          {/* Preferences */}
           <div className="luxury-card animate-fade-in-delay-2">
             <div className="flex items-center gap-4 mb-6">
               <div className="w-12 h-12 rounded-sm bg-[#262626] flex items-center justify-center">
@@ -175,7 +199,7 @@ const ProfilePage = () => {
                   Default Formality: <span className="text-[#f5f5f5]">{formData.default_formality}/10</span>
                 </label>
                 <Slider
-                  value={[formData.default_formality]}
+                  value={formalityValue}
                   onValueChange={([v]) => setFormData(prev => ({ ...prev, default_formality: v }))}
                   min={1}
                   max={10}
@@ -199,7 +223,7 @@ const ProfilePage = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[#141414] border-[#262626]">
-                    {['Formal', 'Business Professional', 'Business Casual', 'Smart Casual'].map(code => (
+                    {DRESS_CODE_OPTIONS.map(code => (
                       <SelectItem key={code} value={code} className="text-[#f5f5f5] focus:bg-[#262626]">
                         {code}
                       </SelectItem>
@@ -210,7 +234,6 @@ const ProfilePage = () => {
             </div>
           </div>
 
-          {/* Save Button */}
           <div className="flex justify-end">
             <button
               onClick={handleSave}
@@ -218,22 +241,7 @@ const ProfilePage = () => {
               className="luxury-button-primary flex items-center gap-2 disabled:opacity-50"
               data-testid="save-profile"
             >
-              {saving ? (
-                <>
-                  <Loader2 className="animate-spin" size={18} />
-                  Saving...
-                </>
-              ) : saved ? (
-                <>
-                  <Check size={18} />
-                  Saved
-                </>
-              ) : (
-                <>
-                  <Save size={18} />
-                  Save Changes
-                </>
-              )}
+              <SaveButtonContent saving={saving} saved={saved} />
             </button>
           </div>
         </div>
