@@ -83,7 +83,7 @@ const LandingPage = () => {
             <div className="relative animate-fade-in-delay-2">
               <div className="aspect-[4/5] rounded-sm overflow-hidden border border-[#262626]">
                 <img 
-                  src="https://images.pexels.com/photos/9208556/pexels-photo-9208556.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+                  src="/hero-image.jpeg"
                   alt="Executive professional"
                   className="w-full h-full object-cover opacity-80"
                 />
@@ -171,14 +171,14 @@ const LandingPage = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="aspect-[3/4] rounded-sm overflow-hidden border border-[#262626]">
                 <img 
-                  src="https://images.pexels.com/photos/35839968/pexels-photo-35839968.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+                  src="/industry-left.jpeg"
                   alt="Executive style"
                   className="w-full h-full object-cover opacity-70"
                 />
               </div>
               <div className="aspect-[3/4] rounded-sm overflow-hidden border border-[#262626] mt-8">
                 <img 
-                  src="https://images.unsplash.com/photo-1769467304184-07ba20979243?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHw0fHxjaW5lbWF0aWMlMjBsdXh1cnklMjBjb3Jwb3JhdGUlMjBtZW5zd2VhciUyMHN1aXR8ZW58MHx8fHwxNzc0NzQzMjEwfDA&ixlib=rb-4.1.0&q=85"
+                  src="/industry-right.jpeg"
                   alt="Professional attire"
                   className="w-full h-full object-cover opacity-70"
                 />
