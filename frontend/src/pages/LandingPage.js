@@ -168,7 +168,7 @@ const LandingPage = () => {
                 ))}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4 items-stretch">
               <div className="aspect-[3/4] rounded-sm overflow-hidden border border-[#262626]">
                 <img 
                   src="/industry-left.jpeg"
@@ -176,7 +176,7 @@ const LandingPage = () => {
                   className="w-full h-full object-cover opacity-70"
                 />
               </div>
-              <div className="aspect-[3/4] rounded-sm overflow-hidden border border-[#262626] mt-8">
+              <div className="aspect-[3/4] rounded-sm overflow-hidden border border-[#262626]">
                 <img 
                   src="/industry-right.jpeg"
                   alt="Professional attire"
