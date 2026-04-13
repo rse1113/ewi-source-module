@@ -317,10 +317,10 @@ async def register(input: UserRegister, response: Response):
     access_token = create_access_token(user_id, email)
     refresh_token = create_refresh_token(user_id)
     
-    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=True, samesite="none", max_age=3600, path="/")
-    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=True, samesite="none", max_age=604800, path="/")
+    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=True, samesite="lax", max_age=3600, path="/")
+    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=True, samesite="lax", max_age=604800, path="/")
     
-    return {"id": user_id, "email": email, "name": input.name, "role": "user", "subscription_tier": "individual"}
+    return {"id": user_id, "email": email, "name": input.name, "role": "user", "subscription_tier": "individual", "access_token": access_token, "refresh_token": refresh_token}
 
 @api_router.post("/auth/login")
 async def login(input: UserLogin, response: Response, request: Request):
@@ -351,10 +351,10 @@ async def login(input: UserLogin, response: Response, request: Request):
     access_token = create_access_token(user_id, email)
     refresh_token = create_refresh_token(user_id)
     
-    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=True, samesite="none", max_age=3600, path="/")
-    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=True, samesite="none", max_age=604800, path="/")
+    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=True, samesite="lax", max_age=3600, path="/")
+    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=True, samesite="lax", max_age=604800, path="/")
     
-    return {"id": user_id, "email": user["email"], "name": user["name"], "role": user["role"], "subscription_tier": get_user_subscription_tier(user)}
+    return {"id": user_id, "email": user["email"], "name": user["name"], "role": user["role"], "subscription_tier": get_user_subscription_tier(user), "access_token": access_token, "refresh_token": refresh_token}
 
 @api_router.post("/auth/logout")
 async def logout(response: Response):
@@ -370,6 +370,19 @@ async def get_me(user: dict = Depends(get_current_user)):
 async def refresh_token(request: Request, response: Response):
     refresh = request.cookies.get("refresh_token")
     if not refresh:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            refresh = auth_header[7:]
+    if not refresh:
+        body = await request.body()
+        if body:
+            try:
+                import json
+                data = json.loads(body)
+                refresh = data.get("refresh_token")
+            except Exception:
+                pass
+    if not refresh:
         raise HTTPException(status_code=401, detail="No refresh token")
     try:
         payload = jwt.decode(refresh, get_jwt_secret(), algorithms=[JWT_ALGORITHM])
@@ -379,8 +392,8 @@ async def refresh_token(request: Request, response: Response):
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
         access_token = create_access_token(str(user["_id"]), user["email"])
-        response.set_cookie(key="access_token", value=access_token, httponly=True, secure=True, samesite="none", max_age=3600, path="/")
-        return {"message": "Token refreshed"}
+        response.set_cookie(key="access_token", value=access_token, httponly=True, secure=True, samesite="lax", max_age=3600, path="/")
+        return {"message": "Token refreshed", "access_token": access_token}
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
@@ -1288,14 +1301,68 @@ async def health():
 # Include the router
 app.include_router(api_router)
 
-# CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# CORS - Build allowed origins from env (supports preview, production, and custom domains)
+_cors_origins_raw = os.environ.get("CORS_ORIGINS", "")
+_frontend_url = os.environ.get("FRONTEND_URL", "")
+_cors_origins = set()
+for origin in _cors_origins_raw.split(","):
+    origin = origin.strip()
+    if origin and origin != "*":
+        _cors_origins.add(origin)
+if _frontend_url:
+    _cors_origins.add(_frontend_url.rstrip("/"))
+
+from starlette.middleware.cors import CORSMiddleware as _BaseCORS
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+class DynamicCORSMiddleware:
+    """CORS middleware that dynamically allows known origins + same-host origins."""
+    def __init__(self, app: ASGIApp):
+        self.app = app
+        self.allowed_origins = _cors_origins
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] not in ("http", "websocket"):
+            await self.app(scope, receive, send)
+            return
+
+        headers = dict(scope.get("headers", []))
+        origin = headers.get(b"origin", b"").decode()
+
+        # Allow if origin matches any configured origin, or if it's same-host
+        is_allowed = origin in self.allowed_origins or not origin
+
+        if scope["type"] == "http":
+            if scope.get("method") == "OPTIONS":
+                response_headers = [
+                    (b"access-control-allow-methods", b"GET, POST, PUT, DELETE, OPTIONS, PATCH"),
+                    (b"access-control-allow-headers", b"*"),
+                    (b"access-control-max-age", b"600"),
+                ]
+                if is_allowed and origin:
+                    response_headers.append((b"access-control-allow-origin", origin.encode()))
+                    response_headers.append((b"access-control-allow-credentials", b"true"))
+
+                async def send_preflight(message):
+                    pass
+
+                await send({"type": "http.response.start", "status": 200, "headers": response_headers})
+                await send({"type": "http.response.body", "body": b""})
+                return
+
+            async def send_with_cors(message):
+                if message["type"] == "http.response.start" and is_allowed and origin:
+                    headers = list(message.get("headers", []))
+                    headers.append((b"access-control-allow-origin", origin.encode()))
+                    headers.append((b"access-control-allow-credentials", b"true"))
+                    message["headers"] = headers
+                await send(message)
+
+            await self.app(scope, receive, send_with_cors)
+        else:
+            await self.app(scope, receive, send)
+
+app.add_middleware(DynamicCORSMiddleware)
 
 # Startup event
 @app.on_event("startup")
