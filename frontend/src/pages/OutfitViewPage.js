@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import axios from 'axios';
+import api from '../utils/api';
 import { ArrowLeft, Loader2, RefreshCw, ImageIcon } from 'lucide-react';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const OUTFIT_ITEM_KEYS = ['shirt', 'trousers', 'jacket', 'shoes', 'belt'];
 
@@ -46,7 +45,7 @@ const OutfitViewPage = () => {
 
   const fetchOutfit = useCallback(async () => {
     try {
-      const response = await axios.get(`${API_URL}/api/outfit/${id}`, {
+      const response = await api.get(`/api/outfit/${id}`, {
         withCredentials: true
       });
       setOutfit(response.data);
@@ -64,7 +63,7 @@ const OutfitViewPage = () => {
   const regenerateImage = async () => {
     setRegenerating(true);
     try {
-      const response = await axios.post(`${API_URL}/api/outfit/${id}/regenerate-image`, {}, {
+      const response = await api.post(`/api/outfit/${id}/regenerate-image`, {}, {
         withCredentials: true
       });
       setOutfit(prev => prev ? { ...prev, outfit_image: response.data.outfit_image } : null);

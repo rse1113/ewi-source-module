@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import api from '../utils/api';
 import { Check, Loader2, AlertCircle, ArrowRight } from 'lucide-react';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const SubscriptionSuccessPage = () => {
   const [searchParams] = useSearchParams();
@@ -29,7 +28,7 @@ const SubscriptionSuccessPage = () => {
       }
 
       try {
-        const res = await axios.get(`${API_URL}/api/subscriptions/status/${sessionId}`, {
+        const res = await api.get(`/api/subscriptions/status/${sessionId}`, {
           withCredentials: true
         });
 

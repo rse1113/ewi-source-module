@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import axios from 'axios';
+import api from '../utils/api';
 import { 
   ArrowLeft, Plus, Shirt, Upload, Loader2, Trash2, Edit2, X, 
   Filter, Image as ImageIcon, Check
@@ -8,7 +8,6 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Slider } from '../components/ui/slider';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const ITEM_TYPES = ['suit', 'shirt', 'trousers', 'shoes', 'accessories', 'outerwear'];
 const COLORS = ['Navy', 'Charcoal', 'Black', 'Grey', 'White', 'Light Blue', 'Burgundy', 'Brown', 'Tan', 'Cream', 'Pink', 'Other'];
@@ -29,7 +28,7 @@ const ClosetPage = () => {
       if (filter.type) params.append('item_type', filter.type);
       if (filter.color) params.append('color', filter.color);
       
-      const response = await axios.get(`${API_URL}/api/closet/items?${params}`, {
+      const response = await api.get(`/api/closet/items?${params}`, {
         withCredentials: true
       });
       setItems(response.data);
@@ -42,7 +41,7 @@ const ClosetPage = () => {
 
   const fetchStats = useCallback(async () => {
     try {
-      const response = await axios.get(`${API_URL}/api/closet/stats`, {
+      const response = await api.get(`/api/closet/stats`, {
         withCredentials: true
       });
       setStats(response.data);
@@ -59,7 +58,7 @@ const ClosetPage = () => {
   const deleteItem = async (id) => {
     if (!window.confirm('Delete this item from your closet?')) return;
     try {
-      await axios.delete(`${API_URL}/api/closet/items/${id}`, { withCredentials: true });
+      await api.delete(`/api/closet/items/${id}`, { withCredentials: true });
       setItems(items.filter(i => i.id !== id));
       fetchStats();
     } catch (err) {
@@ -203,7 +202,7 @@ const ClosetItemCard = ({ item, onEdit, onDelete, onImageUpload }) => {
   const loadImage = useCallback(async () => {
     setLoadingImage(true);
     try {
-      const response = await axios.get(`${API_URL}/api/closet/items/${item.id}/image`, {
+      const response = await api.get(`/api/closet/items/${item.id}/image`, {
         withCredentials: true,
         responseType: 'blob'
       });
@@ -333,9 +332,9 @@ const ItemModal = ({ isOpen, onClose, item, onSave }) => {
     setSaving(true);
     try {
       if (item) {
-        await axios.put(`${API_URL}/api/closet/items/${item.id}`, formData, { withCredentials: true });
+        await api.put(`/api/closet/items/${item.id}`, formData, { withCredentials: true });
       } else {
-        await axios.post(`${API_URL}/api/closet/items`, formData, { withCredentials: true });
+        await api.post(`/api/closet/items`, formData, { withCredentials: true });
       }
       onSave();
       onClose();
@@ -510,7 +509,7 @@ const ImageUploadModal = ({ itemId, onClose, onUpload }) => {
       const uploadFormData = new FormData();
       uploadFormData.append('file', file);
       
-      await axios.post(`${API_URL}/api/closet/items/${itemId}/image`, uploadFormData, {
+      await api.post(`/api/closet/items/${itemId}/image`, uploadFormData, {
         withCredentials: true,
         headers: { 'Content-Type': 'multipart/form-data' }
       });

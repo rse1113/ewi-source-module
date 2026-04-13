@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import api from '../utils/api';
 import { 
   Check, X, ArrowLeft, Crown, Building2, User, 
   Zap, FileText, Shirt, Archive, Download, Image,
   Loader2
 } from 'lucide-react';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const TIER_FEATURES = [
   { key: 'quick_outfit', label: 'Quick Outfit Widget', icon: Zap, free: true, individual: true, corporate: true },
@@ -70,7 +69,7 @@ const PricingPage = () => {
     if (user) {
       const fetchSub = async () => {
         try {
-          const res = await axios.get(`${API_URL}/api/subscriptions/current`, { withCredentials: true });
+          const res = await api.get(`/api/subscriptions/current`, { withCredentials: true });
           setCurrentTier(res.data.tier);
           setIsTrial(res.data.is_trial || false);
           setTrialDays(res.data.trial_days_remaining || 0);
@@ -89,7 +88,7 @@ const PricingPage = () => {
     }
     setLoadingPkg(packageId);
     try {
-      const res = await axios.post(`${API_URL}/api/subscriptions/checkout`, {
+      const res = await api.post(`/api/subscriptions/checkout`, {
         package_id: packageId,
         origin_url: window.location.origin
       }, { withCredentials: true });

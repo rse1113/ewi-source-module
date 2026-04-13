@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import api from '../utils/api';
 import { ArrowLeft, User, Thermometer, Save, Loader2, Check, Crown } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Slider } from '../components/ui/slider';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const DRESS_CODE_OPTIONS = ['Formal', 'Business Professional', 'Business Casual', 'Smart Casual'];
 
@@ -61,7 +60,7 @@ const ProfilePage = () => {
 
   const fetchProfile = useCallback(async () => {
     try {
-      const response = await axios.get(`${API_URL}/api/user/profile`, {
+      const response = await api.get(`/api/user/profile`, {
         withCredentials: true
       });
       setProfile(response.data);
@@ -87,7 +86,7 @@ const ProfilePage = () => {
     setSaving(true);
     setSaved(false);
     try {
-      await axios.put(`${API_URL}/api/user/profile`, formData, {
+      await api.put(`/api/user/profile`, formData, {
         withCredentials: true
       });
       localStorage.setItem('tempUnit', formData.temp_unit);

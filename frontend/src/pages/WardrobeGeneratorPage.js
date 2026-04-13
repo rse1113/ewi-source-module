@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import api from '../utils/api';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Slider } from '../components/ui/slider';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const INDUSTRIES = ['Law', 'Finance', 'Consulting', 'Tech', 'Corporate Leadership', 'Private Equity', 'Investment Banking', 'Healthcare Executive'];
 const SENIORITY_LEVELS = ['Associate', 'Senior Associate', 'VP', 'Director', 'Partner', 'Managing Director', 'C-Suite'];
@@ -54,7 +53,7 @@ const WardrobeGeneratorPage = () => {
     setLoading(true);
     
     try {
-      const response = await axios.post(`${API_URL}/api/wardrobe/generate`, formData, {
+      const response = await api.post(`/api/wardrobe/generate`, formData, {
         withCredentials: true
       });
       navigate(`/guide/${response.data.id}`);

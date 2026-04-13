@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import api from '../utils/api';
 import { 
   Plus, FileText, Shirt, LogOut, User, ArrowRight, 
   Calendar, Trash2, ChevronRight, Briefcase, Clock,
@@ -9,7 +9,6 @@ import {
   Settings, Archive, Crown, Lock
 } from 'lucide-react';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const QUICK_OCCASIONS = [
   { id: 'workday', label: 'Regular Workday', icon: Briefcase },
@@ -68,7 +67,7 @@ const QuickOutfitWidget = ({ onOutfitGenerated }) => {
     setLoading(true);
     
     try {
-      const response = await axios.post(`${API_URL}/api/outfit/generate`, {
+      const response = await api.post(`/api/outfit/generate`, {
         occasion: occasion.label,
         weather: selectedWeather.value,
         dress_code_level: 'Business Professional',
@@ -279,9 +278,9 @@ const DashboardPage = () => {
   const fetchData = useCallback(async () => {
     try {
       const [guidesRes, outfitsRes, subRes] = await Promise.all([
-        axios.get(`${API_URL}/api/wardrobe/guides`, { withCredentials: true }),
-        axios.get(`${API_URL}/api/outfit/history`, { withCredentials: true }),
-        axios.get(`${API_URL}/api/subscriptions/current`, { withCredentials: true }).catch(() => ({ data: { tier: 'free' } }))
+        api.get(`/api/wardrobe/guides`),
+        api.get(`/api/outfit/history`),
+        api.get(`/api/subscriptions/current`).catch(() => ({ data: { tier: 'free' } }))
       ]);
       setGuides(guidesRes.data);
       setOutfits(outfitsRes.data);
@@ -307,7 +306,7 @@ const DashboardPage = () => {
   const deleteGuide = async (id) => {
     if (!window.confirm('Delete this wardrobe guide?')) return;
     try {
-      await axios.delete(`${API_URL}/api/wardrobe/guides/${id}`, { withCredentials: true });
+      await api.delete(`/api/wardrobe/guides/${id}`, { withCredentials: true });
       setGuides(guides.filter(g => g.id !== id));
     } catch (err) {
       console.error('Failed to delete guide:', err);

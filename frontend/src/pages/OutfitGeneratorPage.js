@@ -1,11 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import axios from 'axios';
+import api from '../utils/api';
 import { ArrowLeft, Loader2, ImageIcon, Thermometer } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Slider } from '../components/ui/slider';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const OCCASIONS = ['Workday', 'Client Meeting', 'Board Presentation', 'Travel Day', 'Business Dinner', 'Networking Event', 'Court Appearance', 'Conference'];
 
@@ -92,7 +91,7 @@ const OutfitGeneratorPage = () => {
     setLoading(true);
     
     try {
-      const response = await axios.post(`${API_URL}/api/outfit/generate`, formData, {
+      const response = await api.post(`/api/outfit/generate`, formData, {
         withCredentials: true
       });
       setResult(response.data);

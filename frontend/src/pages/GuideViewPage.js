@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import axios from 'axios';
+import api from '../utils/api';
 import { ArrowLeft, Download, Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const WardrobeItem = ({ item, category, index }) => (
   <li className="text-[#a3a3a3] text-sm flex items-start gap-2">
@@ -58,7 +57,7 @@ const GuideViewPage = () => {
 
   const fetchGuide = useCallback(async () => {
     try {
-      const response = await axios.get(`${API_URL}/api/wardrobe/guides/${id}`, {
+      const response = await api.get(`/api/wardrobe/guides/${id}`, {
         withCredentials: true
       });
       setGuide(response.data);
@@ -76,7 +75,7 @@ const GuideViewPage = () => {
   const downloadPDF = async () => {
     setDownloading(true);
     try {
-      const response = await axios.get(`${API_URL}/api/wardrobe/guides/${id}/pdf`, {
+      const response = await api.get(`/api/wardrobe/guides/${id}/pdf`, {
         withCredentials: true,
         responseType: 'blob'
       });
