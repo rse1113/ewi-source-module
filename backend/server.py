@@ -980,7 +980,9 @@ async def create_subscription_checkout(
 
     host_url = str(request.base_url).rstrip("/")
     webhook_url = f"{host_url}api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
+
+    # Initialize StripeCheckout to set up the Emergent proxy api_base
+    stripe_init = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
 
     origin = req.origin_url.rstrip("/")
     success_url = f"{origin}/subscription/success?session_id={{CHECKOUT_SESSION_ID}}"
@@ -991,22 +993,32 @@ async def create_subscription_checkout(
         "user_email": user["email"],
         "package_id": req.package_id,
         "tier": package["tier"],
-        "billing": package["billing"]
+        "billing": package["billing"],
+        "webhook_url": webhook_url
     }
 
-    checkout_req = CheckoutSessionRequest(
-        amount=float(package["amount"]),
-        currency=package["currency"],
+    import stripe as stripe_sdk
+    amount_in_cents = int(float(package["amount"]) * 100)
+    session = stripe_sdk.checkout.Session.create(
+        payment_method_types=["card"],
+        line_items=[{
+            "price_data": {
+                "currency": package["currency"],
+                "product_data": {"name": package["name"]},
+                "unit_amount": amount_in_cents,
+            },
+            "quantity": 1,
+        }],
+        mode="payment",
         success_url=success_url,
         cancel_url=cancel_url,
-        metadata=metadata
+        metadata=metadata,
+        allow_promotion_codes=True,
     )
-
-    session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_req)
 
     # Create payment_transactions record
     await db.payment_transactions.insert_one({
-        "session_id": session.session_id,
+        "session_id": session.id,
         "user_id": user["_id"],
         "email": user["email"],
         "package_id": req.package_id,
@@ -1020,7 +1032,7 @@ async def create_subscription_checkout(
         "created_at": datetime.now(timezone.utc)
     })
 
-    return {"url": session.url, "session_id": session.session_id}
+    return {"url": session.url, "session_id": session.id}
 
 @api_router.get("/subscriptions/status/{session_id}")
 async def get_subscription_status(
