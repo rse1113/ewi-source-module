@@ -18,7 +18,7 @@ import secrets
 from bson import ObjectId
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from emergentintegrations.llm.openai.image_generation import OpenAIImageGeneration
-from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
+import stripe as stripe_sdk
 import base64
 import requests
 
@@ -377,7 +377,6 @@ async def refresh_token(request: Request, response: Response):
         body = await request.body()
         if body:
             try:
-                import json
                 data = json.loads(body)
                 refresh = data.get("refresh_token")
             except Exception:
@@ -982,7 +981,6 @@ async def create_subscription_checkout(
     webhook_url = f"{host_url}api/webhook/stripe"
 
     # Initialize Stripe with the API key directly
-    import stripe as stripe_sdk
     stripe_sdk.api_key = api_key
 
     origin = req.origin_url.rstrip("/")
@@ -998,23 +996,29 @@ async def create_subscription_checkout(
         "webhook_url": webhook_url
     }
 
-    import stripe as stripe_sdk
     amount_in_cents = round(float(package["amount"]) * 100)
-    session = stripe_sdk.checkout.Session.create(
-        line_items=[{
-            "price_data": {
-                "currency": package["currency"],
-                "product_data": {"name": package["name"]},
-                "unit_amount": amount_in_cents,
-            },
-            "quantity": 1,
-        }],
-        mode="payment",
-        success_url=success_url,
-        cancel_url=cancel_url,
-        metadata=metadata,
-        allow_promotion_codes=True,
-    )
+    try:
+        session = stripe_sdk.checkout.Session.create(
+            line_items=[{
+                "price_data": {
+                    "currency": package["currency"],
+                    "product_data": {"name": package["name"]},
+                    "unit_amount": amount_in_cents,
+                },
+                "quantity": 1,
+            }],
+            mode="payment",
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata=metadata,
+            allow_promotion_codes=True,
+        )
+    except stripe_sdk.error.StripeError as e:
+        logger.error(f"Stripe checkout error: {e}")
+        raise HTTPException(status_code=502, detail=f"Payment service error: {str(e)}")
+    except Exception as e:
+        logger.error(f"Checkout error: {e}")
+        raise HTTPException(status_code=500, detail=f"Checkout failed: {str(e)}")
 
     # Create payment_transactions record
     await db.payment_transactions.insert_one({
@@ -1045,7 +1049,6 @@ async def get_subscription_status(
     if not api_key:
         raise HTTPException(status_code=503, detail="Payment service not configured")
 
-    import stripe as stripe_sdk
     stripe_sdk.api_key = api_key
     stripe_session = stripe_sdk.checkout.Session.retrieve(session_id)
 
@@ -1144,11 +1147,10 @@ async def stripe_webhook(request: Request):
     try:
         body = await request.body()
         api_key = os.environ.get("STRIPE_API_KEY")
-        import stripe as stripe_sdk
         stripe_sdk.api_key = api_key
 
-        import json as json_mod
-        event = json_mod.loads(body.decode('utf-8'))
+
+        event = json.loads(body.decode('utf-8'))
 
         event_type = event.get('type', '')
         session_data = event.get('data', {}).get('object', {})
