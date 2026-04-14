@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
+import { toast } from 'sonner';
 import { 
   Check, X, ArrowLeft, Crown, Building2, User, 
   Zap, FileText, Shirt, Archive, Download, Image,
@@ -97,6 +98,8 @@ const PricingPage = () => {
         window.location.href = res.data.url;
       }
     } catch (err) {
+      const detail = err.response?.data?.detail || 'Unable to start checkout. Please try again.';
+      toast.error(detail);
       console.error('Checkout error:', err);
     } finally {
       setLoadingPkg(null);
