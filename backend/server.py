@@ -1,10 +1,19 @@
-from dotenv import load_dotenv
+import os
+from dotenv import load_dotenv, dotenv_values
+
+# Load .env first
 load_dotenv()
+
+# Override system-level STRIPE_API_KEY with .env value
+# (Kubernetes pods may inject sk_test_emergent as a system env var)
+_env_file_values = dotenv_values()
+for _key in ("STRIPE_API_KEY",):
+    if _env_file_values.get(_key):
+        os.environ[_key] = _env_file_values[_key]
 
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends, File, UploadFile, Query, Header
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
-import os
 import logging
 import json
 from pathlib import Path
@@ -21,6 +30,9 @@ from emergentintegrations.llm.openai.image_generation import OpenAIImageGenerati
 import stripe as stripe_sdk
 import base64
 import requests
+
+# Configure Stripe API key at module level
+stripe_sdk.api_key = os.environ.get("STRIPE_API_KEY", "")
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
