@@ -1342,7 +1342,7 @@ class DynamicCORSMiddleware:
         origin = headers.get(b"origin", b"").decode()
 
         # Allow if origin matches any configured origin, or if it's same-host
-        is_allowed = origin in self.allowed_origins or not origin
+        is_allowed = not self.allowed_origins or origin in self.allowed_origins or not origin
 
         if scope["type"] == "http":
             if scope.get("method") == "OPTIONS":
