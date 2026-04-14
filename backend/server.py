@@ -981,8 +981,9 @@ async def create_subscription_checkout(
     host_url = str(request.base_url).rstrip("/")
     webhook_url = f"{host_url}api/webhook/stripe"
 
-    # Initialize StripeCheckout to set up the Emergent proxy api_base
-    stripe_init = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
+    # Initialize Stripe with the API key directly
+    import stripe as stripe_sdk
+    stripe_sdk.api_key = api_key
 
     origin = req.origin_url.rstrip("/")
     success_url = f"{origin}/subscription/success?session_id={{CHECKOUT_SESSION_ID}}"
@@ -1045,11 +1046,9 @@ async def get_subscription_status(
     if not api_key:
         raise HTTPException(status_code=503, detail="Payment service not configured")
 
-    host_url = str(request.base_url).rstrip("/")
-    webhook_url = f"{host_url}api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
-
-    checkout_status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
+    import stripe as stripe_sdk
+    stripe_sdk.api_key = api_key
+    stripe_session = stripe_sdk.checkout.Session.retrieve(session_id)
 
     # Update payment transaction
     txn = await db.payment_transactions.find_one({"session_id": session_id})
@@ -1059,15 +1058,15 @@ async def get_subscription_status(
     await db.payment_transactions.update_one(
         {"session_id": session_id},
         {"$set": {
-            "payment_status": checkout_status.payment_status,
-            "status": checkout_status.status,
-            "amount_total": checkout_status.amount_total,
+            "payment_status": stripe_session.payment_status,
+            "status": stripe_session.status,
+            "amount_total": stripe_session.amount_total,
             "updated_at": datetime.now(timezone.utc)
         }}
     )
 
     # If paid and not already activated, activate the subscription
-    if checkout_status.payment_status == "paid":
+    if stripe_session.payment_status == "paid":
         already_activated = txn.get("subscription_activated", False)
         if not already_activated:
             billing = txn.get("billing", "monthly")
@@ -1098,10 +1097,10 @@ async def get_subscription_status(
             )
 
     return {
-        "status": checkout_status.status,
-        "payment_status": checkout_status.payment_status,
-        "amount_total": checkout_status.amount_total,
-        "currency": checkout_status.currency
+        "status": stripe_session.status,
+        "payment_status": stripe_session.payment_status,
+        "amount_total": stripe_session.amount_total,
+        "currency": stripe_session.currency
     }
 
 @api_router.get("/subscriptions/current")
@@ -1146,16 +1145,18 @@ async def stripe_webhook(request: Request):
     try:
         body = await request.body()
         api_key = os.environ.get("STRIPE_API_KEY")
-        host_url = str(request.base_url).rstrip("/")
-        webhook_url = f"{host_url}api/webhook/stripe"
-        stripe_checkout = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
+        import stripe as stripe_sdk
+        stripe_sdk.api_key = api_key
 
-        webhook_response = await stripe_checkout.handle_webhook(
-            body, request.headers.get("Stripe-Signature")
-        )
+        import json as json_mod
+        event = json_mod.loads(body.decode('utf-8'))
 
-        session_id = webhook_response.session_id
-        if session_id and webhook_response.payment_status == "paid":
+        event_type = event.get('type', '')
+        session_data = event.get('data', {}).get('object', {})
+        session_id = session_data.get('id')
+        payment_status = session_data.get('payment_status')
+
+        if event_type == 'checkout.session.completed' and session_id and payment_status == 'paid':
             txn = await db.payment_transactions.find_one({"session_id": session_id})
             if txn and not txn.get("subscription_activated", False):
                 billing = txn.get("billing", "monthly")
