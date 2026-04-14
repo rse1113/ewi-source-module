@@ -999,9 +999,8 @@ async def create_subscription_checkout(
     }
 
     import stripe as stripe_sdk
-    amount_in_cents = int(float(package["amount"]) * 100)
+    amount_in_cents = round(float(package["amount"]) * 100)
     session = stripe_sdk.checkout.Session.create(
-        payment_method_types=["card"],
         line_items=[{
             "price_data": {
                 "currency": package["currency"],
