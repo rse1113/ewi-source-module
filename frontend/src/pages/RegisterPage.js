@@ -31,7 +31,14 @@ const RegisterPage = () => {
       await register(email, password, name);
       navigate('/dashboard');
     } catch (err) {
-      setError(formatApiErrorDetail(err.response?.data?.detail) || err.message);
+      const detail = err.response?.data?.detail;
+      if (detail) {
+        setError(formatApiErrorDetail(detail));
+      } else if (err.message === 'Network Error') {
+        setError('Unable to connect. Please check your internet connection.');
+      } else {
+        setError('Registration failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }

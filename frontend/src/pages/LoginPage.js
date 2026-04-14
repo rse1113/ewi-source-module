@@ -30,7 +30,14 @@ const LoginPage = () => {
       await login(email, password);
       navigate('/dashboard');
     } catch (err) {
-      setError(formatApiErrorDetail(err.response?.data?.detail) || err.message);
+      const detail = err.response?.data?.detail;
+      if (detail) {
+        setError(formatApiErrorDetail(detail));
+      } else if (err.message === 'Network Error') {
+        setError('Unable to connect. Please check your internet connection.');
+      } else {
+        setError('Invalid email or password. Please try again.');
+      }
     } finally {
       setLoading(false);
     }

@@ -62,10 +62,14 @@ export const AuthProvider = ({ children }) => {
 
   const login = useCallback(async (email, password) => {
     const response = await api.post('/api/auth/login', { email, password });
-    const { access_token, refresh_token, ...userData } = response.data;
-    storeTokens(access_token, refresh_token);
-    setUser(userData);
-    return userData;
+    const data = response.data;
+    if (data.access_token) {
+      storeTokens(data.access_token, data.refresh_token);
+      const { access_token, refresh_token, ...userData } = data;
+      setUser(userData);
+      return userData;
+    }
+    throw new Error('Login failed');
   }, []);
 
   const register = useCallback(async (email, password, name) => {
