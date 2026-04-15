@@ -1,100 +1,100 @@
 {
+  "project_name": "The EWI Code™",
+  "domain": "Premium B2B Corporate Consulting / Fashion",
   "theme": "dark",
-  "archetype": "Archetype 5 (Jewel & Luxury) - Modified for Matte Black/Charcoal/Stone",
-  "typography": {
-    "headings": {
-      "family": "Outfit, sans-serif",
-      "weights": ["300", "400", "500", "600"],
-      "tracking": "tracking-tight",
-      "notes": "Use Outfit for clean, modern luxury (Aileron-style) as requested. Do not use Inter for headings."
-    },
-    "body": {
-      "family": "Manrope, sans-serif",
-      "weights": ["400", "500"],
-      "tracking": "tracking-normal",
-      "notes": "Geometric body text that complements Outfit."
-    }
-  },
+  "archetype": "5 (Jewel & Luxury)",
+  "emotional_tone": "Exclusive, sophisticated, authoritative, bespoke, expensive",
   "colors": {
-    "background": {
-      "default": "#0a0a0a",
-      "surface": "#141414",
-      "surface_elevated": "#1a1a1a",
-      "overlay": "rgba(10, 10, 10, 0.7)"
-    },
-    "text": {
-      "primary": "#f5f5f5",
-      "secondary": "#a3a3a3",
-      "muted": "#737373",
-      "inverse": "#0a0a0a"
-    },
-    "border": {
-      "default": "#262626",
-      "subtle": "#1f1f1f",
-      "active": "#404040"
-    },
-    "primary": {
-      "default": "#e5e5e5",
-      "hover": "#f5f5f5",
-      "active": "#d4d4d4",
-      "foreground": "#0a0a0a"
+    "background": "#0a0a0a",
+    "surface": "#121212",
+    "surface_elevated": "#1a1a1a",
+    "text_primary": "#e5e5e5",
+    "text_secondary": "#a3a3a3",
+    "accent_primary": "#C5A880",
+    "accent_hover": "#A88D66",
+    "border": "#262626",
+    "border_subtle": "rgba(255, 255, 255, 0.05)",
+    "error": "#7f1d1d",
+    "success": "#14532d"
+  },
+  "typography": {
+    "heading_font": "Cormorant Garamond",
+    "body_font": "Manrope",
+    "hierarchy": {
+      "h1": "text-5xl md:text-6xl tracking-tighter leading-none font-medium",
+      "h2": "text-3xl md:text-4xl tracking-tight leading-snug font-medium",
+      "h3": "text-xl md:text-2xl tracking-normal font-medium",
+      "body_large": "text-lg leading-relaxed text-[#e5e5e5]",
+      "body": "text-base leading-relaxed text-[#a3a3a3]",
+      "label": "text-xs tracking-[0.2em] uppercase text-[#C5A880]"
     }
   },
-  "layout": {
-    "spacing": "Generous spacing philosophy (p-6, p-8, p-12). Bento layouts for marketing/dashboard overviews.",
-    "borders": "1px solid #262626 on cards and containers. No soft shadows. Sharp corners or very subtle rounding (max rounded-md).",
-    "grids": "Control Room Grid for Dashboard: grid-cols-1 md:grid-cols-3 lg:grid-cols-4 with gap-4 or gap-6.",
-    "containers": "Surfaces should mimic matte stone or charcoal. Use 'border-collapse' style or 1px subtle borders to define grid sections without heavy cards."
-  },
-  "motion": {
-    "hover": "Subtle border color change, or -translate-y-[1px] with text brightness increase.",
-    "transitions": "transition-all duration-300 ease-in-out for interactive elements."
+  "layout_and_spacing": {
+    "philosophy": "Generous spacing philosophy. Heavy use of negative space to convey luxury.",
+    "container_padding": "px-6 md:px-12 lg:px-24",
+    "section_gap": "py-24 md:py-32",
+    "border_radius": "rounded-none",
+    "grids": "Use Mode A 'Tetris Grid' for the Landing Page and Mode B 'Control Room Grid' for the Multi-Step Builder."
   },
   "components": {
-    "buttons": "Flat, sharp corners (rounded-none or rounded-sm). Primary button: bg-[#e5e5e5] text-[#0a0a0a] hover:bg-white. Secondary button: bg-transparent border border-[#262626] text-[#e5e5e5] hover:bg-[#1a1a1a].",
-    "cards": "bg-[#141414] border border-[#262626] rounded-sm p-6 or p-8. Do not use default Shadcn heavy drop shadows.",
-    "inputs": "bg-[#0a0a0a] border border-[#262626] text-[#f5f5f5] rounded-sm focus:border-[#e5e5e5] focus:ring-0.",
-    "navigation": "Glassmorphism header: backdrop-blur-xl bg-[#0a0a0a]/80 border-b border-[#262626]."
+    "buttons": {
+      "primary": "bg-[#C5A880] text-[#0a0a0a] rounded-none hover:bg-[#A88D66] transition-colors duration-300 font-medium tracking-wide",
+      "secondary": "border border-[#262626] bg-transparent text-[#e5e5e5] rounded-none hover:bg-[#1a1a1a] transition-all duration-300",
+      "ghost": "text-[#a3a3a3] hover:text-[#C5A880] bg-transparent transition-colors"
+    },
+    "cards": {
+      "style": "bg-[#121212] border border-[#262626] rounded-none p-8 md:p-12 shadow-2xl",
+      "hover": "hover:border-[#C5A880]/30 transition-all duration-500"
+    },
+    "forms": {
+      "inputs": "bg-transparent border-b border-[#262626] rounded-none px-0 py-4 text-[#e5e5e5] focus:border-[#C5A880] focus:ring-0 transition-colors duration-300",
+      "labels": "text-xs tracking-[0.1em] uppercase text-[#a3a3a3] mb-2"
+    },
+    "navigation": {
+      "style": "fixed top-0 w-full z-50 bg-[#0a0a0a]/80 backdrop-blur-xl border-b border-[#262626]"
+    }
+  },
+  "motion_and_interactions": {
+    "global": "Slow, deliberate, smooth transitions. No bouncy effects.",
+    "hover_states": "Subtle opacity or slight brightness adjustments. Avoid scaling transforms.",
+    "scroll": "Lenis smooth scroll is mandatory for the landing page.",
+    "page_load": "Staggered fade-ins (opacity 0 to 1, y: 10 to 0) over 0.8s ease-out."
+  },
+  "visual_enhancers": {
+    "textures": "Use subtle grain overlays (opacity 2-5%) to remove digital flatness.",
+    "lighting": "Use radial gradients in the background (e.g., radial-gradient(circle at 50% 0%, #1a1a1a 0%, #0a0a0a 70%)) to create a spotlight effect.",
+    "glassmorphism": "Only for sticky nav. Heavy blur (backdrop-blur-xl), bg-[#0a0a0a]/60, 1px border-[#ffffff]/10."
   },
   "media": {
-    "hero_background": [
-      {
-        "url": "https://images.pexels.com/photos/18325786/pexels-photo-18325786.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-        "description": "Dark Carnico marble surface for hero background or large aesthetic sections.",
-        "category": "hero"
-      }
-    ],
-    "editorial_images": [
-      {
-        "url": "https://images.pexels.com/photos/35839968/pexels-photo-35839968.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-        "description": "Dramatic portrait of man in burgundy suit.",
-        "category": "editorial"
-      },
-      {
-        "url": "https://images.unsplash.com/photo-1769467304184-07ba20979243?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHw0fHxjaW5lbWF0aWMlMjBsdXh1cnklMjBjb3Jwb3JhdGUlMjBtZW5zd2VhciUyMHN1aXR8ZW58MHx8fHwxNzc0NzQzMjEwfDA&ixlib=rb-4.1.0&q=85",
-        "description": "Man in stylish suit and gloves.",
-        "category": "editorial"
-      },
-      {
-        "url": "https://images.pexels.com/photos/9208556/pexels-photo-9208556.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-        "description": "Man in black suit sitting indoors, thoughtful.",
-        "category": "editorial"
-      }
-    ],
-    "textures": [
-      {
-        "url": "https://images.pexels.com/photos/36054397/pexels-photo-36054397.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-        "description": "Dark marble surface for card or section backgrounds.",
-        "category": "texture"
-      }
-    ]
+    "hero_background": {
+      "url": "https://images.unsplash.com/photo-1753751375630-73dbb5c62306?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwyfHxsdXh1cnklMjBjb3Jwb3JhdGUlMjBvZmZpY2UlMjBkYXJrfGVufDB8fHx8MTc3NjI1MTEyM3ww&ixlib=rb-4.1.0&q=85",
+      "description": "Elegant dark corporate room with a long table",
+      "usage": "Use as a dark, heavily faded background for the hero section. Apply bg-black/70 overlay to ensure text contrast."
+    },
+    "consulting_men": {
+      "url": "https://images.unsplash.com/photo-1772758333730-1b93c80504ed?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwyfHxtZW4lMjB0YWlsb3JlZCUyMHN1aXR8ZW58MHx8fHwxNzc2MjUxMTIzfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Men in stylish tailored suits",
+      "usage": "Feature image for 'The Doctrine' section or pricing visual anchor."
+    },
+    "luxury_texture": {
+      "url": "https://images.unsplash.com/photo-1764065339829-b2bba9ca509c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHwxfHxibGFjayUyMGxlYXRoZXIlMjB0ZXh0dXJlJTIwbWFjcm98ZW58MHx8fHwxNzc2MjUxMTM0fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Close-up of black leather texture",
+      "usage": "Background texture for the Pricing cards or Multi-Step Builder container."
+    },
+    "luxury_watch": {
+      "url": "https://images.unsplash.com/photo-1543263207-e9f51e055c62?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDV8MHwxfHNlYXJjaHwyfHxsdXh1cnklMjB3YXRjaCUyMGRhcmt8ZW58MHx8fHwxNzc2MjUxMTM0fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Teal and black analog watch",
+      "usage": "B-roll image for 'Grooming & Presentation' step in the builder."
+    }
   },
   "instructions_to_main_agent": [
-    "Install and use Outfit for headings and Manrope for body text (import via Google Fonts).",
-    "Implement a strict dark mode using the provided matte black (#0a0a0a) and charcoal (#141414) palette.",
-    "Use 1px solid borders (#262626) heavily instead of drop shadows to create a private banking, minimalist feel.",
-    "Ensure all interactive elements have data-testid attributes.",
-    "Do not use any generic Shadcn card defaults. Override Shadcn components to remove rounding and shadows, matching the high-end editorial aesthetic.",
-    "Use Lucide React for icons, keeping them minimal with 1px stroke widths where possible."
+    "Strictly adhere to the #0a0a0a background and #C5A880 (champagne gold) accents. Do NOT use default Tailwind blues or indigos.",
+    "Do NOT use 'Inter' for headings. Use Cormorant Garamond for all headings to evoke print/editorial luxury. Import it via Google Fonts.",
+    "Use Manrope for body text. Ensure contrast meets APCA/WCAG standards.",
+    "The 7-Step Multi-Step Builder must feel like a high-end concierge experience, NOT a standard SaaS form. Use horizontal line inputs (border-b) instead of boxes, with generous padding and fade-in transitions between steps.",
+    "Implement Lucide-react for crisp, minimal icons.",
+    "Pricing tiers ($6.5k, $9.5k, $14.5k) should use 'Mode A' bento logic or a 3-column flex with the highest tier subtly highlighted.",
+    "Add 'data-testid' attributes to all interactive elements for robust testing.",
+    "Ensure all Shadcn components (buttons, inputs) are modified to use 'rounded-none' (sharp edges) for a brutalist-luxury feel."
   ]
 }
