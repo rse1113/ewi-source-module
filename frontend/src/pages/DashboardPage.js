@@ -6,7 +6,7 @@ import {
   Plus, FileText, Shirt, LogOut, User, ArrowRight, 
   Calendar, Trash2, ChevronRight, Briefcase, Clock,
   Zap, Sun, Cloud, CloudRain, Snowflake, Loader2, X, Thermometer,
-  Settings, Archive, Crown, Lock
+  Settings, Archive, Crown, Lock, Shield
 } from 'lucide-react';
 
 
@@ -332,6 +332,14 @@ const DashboardPage = () => {
           </Link>
           <div className="flex items-center gap-4">
             <Link 
+              to="/ewi-code" 
+              className="text-[#C5A880] hover:text-[#e5e5e5] transition-colors flex items-center gap-1 text-sm"
+              data-testid="nav-ewi-code"
+            >
+              <Shield size={16} />
+              <span className="hidden sm:inline">EWI Code</span>
+            </Link>
+            <Link 
               to="/pricing" 
               className="text-[#737373] hover:text-[#f5f5f5] transition-colors flex items-center gap-1 text-sm"
               data-testid="nav-pricing"
@@ -553,6 +561,31 @@ const DashboardPage = () => {
             </Link>
           )}
         </div>
+
+        {/* The EWI Code™ — Enterprise Product */}
+        <Link
+          to="/ewi-code"
+          className="block mb-12 animate-fade-in-delay-2 group"
+          data-testid="ewi-code-dashboard-card"
+        >
+          <div className="border border-[#262626] hover:border-[#C5A880]/30 transition-all duration-500 p-6 md:p-8 flex items-center justify-between" style={{ background: 'linear-gradient(135deg, #121212 0%, #0a0a0a 100%)' }}>
+            <div className="flex items-center gap-6">
+              <div className="w-12 h-12 border border-[#C5A880]/30 flex items-center justify-center flex-shrink-0">
+                <Shield size={22} className="text-[#C5A880]" strokeWidth={1.5} />
+              </div>
+              <div>
+                <div className="flex items-center gap-3 mb-1">
+                  <h3 className="text-lg font-light text-[#f5f5f5]" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                    The EWI Code&#8482;
+                  </h3>
+                  <span className="text-[9px] uppercase tracking-[0.2em] px-2 py-0.5 border border-[#C5A880]/30 text-[#C5A880]">Enterprise</span>
+                </div>
+                <p className="text-[#737373] text-sm">Corporate-issued appearance doctrine for organizations</p>
+              </div>
+            </div>
+            <ArrowRight className="text-[#525252] group-hover:text-[#C5A880] group-hover:translate-x-1 transition-all" size={20} />
+          </div>
+        </Link>
 
         {/* Content Grid */}
         <div className="grid lg:grid-cols-2 gap-8">
