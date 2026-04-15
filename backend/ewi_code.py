@@ -105,6 +105,12 @@ class EwiCodeCheckoutRequest(BaseModel):
     tier: str
     origin_url: str
 
+class ContactInquiryRequest(BaseModel):
+    full_name: str
+    company: Optional[str] = None
+    email: str
+    message: str
+
 class CompanyProfileInput(BaseModel):
     company_name: str
     brand_colors: List[str] = Field(default_factory=lambda: ["#0a0a0a", "#C5A880"])
@@ -213,6 +219,20 @@ async def get_tiers():
         }
         for key, t in EWI_CODE_TIERS.items()
     }
+
+
+@router.post("/contact")
+async def submit_contact_inquiry(req: ContactInquiryRequest):
+    """Store contact inquiry from the EWI Code landing page"""
+    await db.ewi_code_inquiries.insert_one({
+        "full_name": req.full_name,
+        "company": req.company,
+        "email": req.email,
+        "message": req.message,
+        "status": "new",
+        "created_at": datetime.now(timezone.utc),
+    })
+    return {"message": "Inquiry received"}
 
 
 # ============== Purchase Endpoints ==============

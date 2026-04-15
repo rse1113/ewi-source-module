@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
-import { ArrowRight, Check, Shield, FileText, Users, Building2, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Shield, FileText, Users, Building2, ChevronRight, Sparkles, Mail, Send, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 const TIERS = [
   {
@@ -39,24 +40,6 @@ const TIERS = [
       'Up to 3 revisions',
     ],
   },
-  {
-    key: 'institutional',
-    name: 'The EWI Code\u2122',
-    edition: 'Institutional Edition',
-    price: '$14,500',
-    priceNum: 14500,
-    tag: 'Enterprise',
-    features: [
-      'Everything in Executive Edition, plus:',
-      'Multi-department or multi-location standards',
-      'Advanced customization across roles and environments',
-      'White-glove level document structuring',
-      'Multiple output variations',
-      'Expanded onboarding materials',
-      'Maximum customization flexibility',
-      'Up to 5 revisions',
-    ],
-  },
 ];
 
 export default function EwiCodeLandingPage() {
@@ -64,6 +47,9 @@ export default function EwiCodeLandingPage() {
   const { user } = useAuth();
   const [access, setAccess] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [contactForm, setContactForm] = useState({ full_name: '', company: '', email: '', message: '' });
+  const [contactSubmitting, setContactSubmitting] = useState(false);
+  const [contactSent, setContactSent] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -93,6 +79,24 @@ export default function EwiCodeLandingPage() {
       console.error('Checkout error:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    if (!contactForm.full_name || !contactForm.email || !contactForm.message) {
+      toast.error('Please complete all required fields.');
+      return;
+    }
+    setContactSubmitting(true);
+    try {
+      await api.post('/api/ewi-code/contact', contactForm);
+      setContactSent(true);
+      setContactForm({ full_name: '', company: '', email: '', message: '' });
+    } catch {
+      toast.error('Unable to send inquiry. Please try again.');
+    } finally {
+      setContactSubmitting(false);
     }
   };
 
@@ -127,13 +131,13 @@ export default function EwiCodeLandingPage() {
       <section className="relative pt-40 pb-32 px-6 md:px-12 lg:px-24" data-testid="ewi-code-hero">
         <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 0%, #1a1a1a 0%, #0a0a0a 70%)' }} />
         <div className="relative max-w-5xl mx-auto text-center">
-          <p className="text-xs tracking-[0.3em] uppercase text-[#C5A880] mb-8" style={{ fontFamily: "'Manrope', sans-serif" }}>
+          <p className="text-xs tracking-[0.3em] uppercase text-[#C5A880] mb-8">
             A Premium Enterprise Offering by Executive Wardrobe Intelligence
           </p>
           <h1 className="text-5xl md:text-6xl lg:text-7xl tracking-tighter leading-none font-medium mb-8" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
             The EWI Code&#8482;
           </h1>
-          <p className="text-lg md:text-xl text-[#a3a3a3] max-w-2xl mx-auto leading-relaxed mb-4" style={{ fontFamily: "'Manrope', sans-serif" }}>
+          <p className="text-lg md:text-xl text-[#a3a3a3] max-w-2xl mx-auto leading-relaxed mb-4">
             A company-issued appearance standard. Not a template. Not a tool. An institutional-grade corporate appearance doctrine built for the world's most discerning organizations.
           </p>
           <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -206,9 +210,9 @@ export default function EwiCodeLandingPage() {
         </div>
       </section>
 
-      {/* Pricing */}
+      {/* Pricing — Core & Executive */}
       <section id="pricing" className="py-24 md:py-32 px-6 md:px-12 lg:px-24 border-t border-[#262626]" data-testid="ewi-code-pricing">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-5xl mx-auto">
           <div className="text-center mb-20">
             <p className="text-xs tracking-[0.3em] uppercase text-[#C5A880] mb-6">Editions</p>
             <h2 className="text-3xl md:text-4xl tracking-tight leading-snug font-medium" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
@@ -216,7 +220,7 @@ export default function EwiCodeLandingPage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-[#262626]">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-px bg-[#262626] mb-0">
             {TIERS.map((tier, index) => (
               <div
                 key={tier.key}
@@ -268,6 +272,25 @@ export default function EwiCodeLandingPage() {
               </div>
             ))}
           </div>
+
+          {/* Enterprise Protocol Licensing */}
+          <div className="bg-[#121212] border border-[#262626] mt-px p-10 md:p-16 text-center" data-testid="ewi-code-tier-institutional">
+            <span className="text-xs tracking-[0.2em] uppercase text-[#C5A880] block mb-8">Enterprise</span>
+            <h3 className="text-2xl md:text-3xl font-medium mb-3" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+              Enterprise Protocol Licensing
+            </h3>
+            <div className="w-12 h-px bg-[#C5A880]/40 mx-auto my-8" />
+            <p className="text-sm text-[#a3a3a3] leading-relaxed max-w-xl mx-auto mb-10">
+              Designed for institutions seeking to implement a fully customized, company-branded executive presentation standard. Each engagement is tailored to the organization's structure, culture, and leadership requirements.
+            </p>
+            <button
+              onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
+              className="bg-[#C5A880] text-[#0a0a0a] px-10 py-4 text-sm tracking-[0.15em] uppercase font-semibold hover:bg-[#A88D66] transition-colors duration-300"
+              data-testid="ewi-code-request-briefing-btn"
+            >
+              Request Private Briefing
+            </button>
+          </div>
         </div>
       </section>
 
@@ -318,6 +341,109 @@ export default function EwiCodeLandingPage() {
           >
             Begin Now
           </button>
+        </div>
+      </section>
+
+      {/* Contact */}
+      <section id="contact" className="py-24 md:py-32 px-6 md:px-12 lg:px-24 border-t border-[#262626]" data-testid="ewi-code-contact">
+        <div className="max-w-2xl mx-auto text-center">
+          <p className="text-xs tracking-[0.3em] uppercase text-[#C5A880] mb-6">Inquiries</p>
+          <h2 className="text-3xl md:text-4xl tracking-tight leading-snug font-medium mb-6" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+            Contact
+          </h2>
+          <p className="text-sm text-[#a3a3a3] leading-relaxed mb-4">
+            For institutional inquiries, partnerships, or general questions, contact us directly.
+          </p>
+          <a
+            href="mailto:inquiries@execwardrobeintel.com"
+            className="inline-flex items-center gap-2 text-[#C5A880] hover:text-[#A88D66] transition-colors text-sm tracking-wide mb-16"
+            data-testid="ewi-code-contact-email"
+          >
+            <Mail className="w-4 h-4" />
+            inquiries@execwardrobeintel.com
+          </a>
+
+          {/* Contact Form */}
+          {contactSent ? (
+            <div className="bg-[#121212] border border-[#262626] p-12 text-center" data-testid="ewi-code-contact-confirmation">
+              <div className="w-12 h-px bg-[#C5A880]/40 mx-auto mb-8" />
+              <p className="text-sm text-[#a3a3a3] leading-relaxed">
+                Your inquiry has been received. Our team will respond promptly.
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={handleContactSubmit} className="text-left space-y-8" data-testid="ewi-code-contact-form">
+              <div>
+                <label className="block text-xs tracking-[0.1em] uppercase text-[#a3a3a3] mb-3">
+                  Full Name <span className="text-[#C5A880]">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={contactForm.full_name}
+                  onChange={e => setContactForm(p => ({ ...p, full_name: e.target.value }))}
+                  className="w-full bg-transparent border-b border-[#262626] px-0 py-3 text-[#e5e5e5] placeholder-[#525252] focus:border-[#C5A880] focus:outline-none transition-colors duration-300 text-sm"
+                  placeholder="Your full name"
+                  data-testid="ewi-contact-name"
+                />
+              </div>
+              <div>
+                <label className="block text-xs tracking-[0.1em] uppercase text-[#a3a3a3] mb-3">
+                  Company
+                </label>
+                <input
+                  type="text"
+                  value={contactForm.company}
+                  onChange={e => setContactForm(p => ({ ...p, company: e.target.value }))}
+                  className="w-full bg-transparent border-b border-[#262626] px-0 py-3 text-[#e5e5e5] placeholder-[#525252] focus:border-[#C5A880] focus:outline-none transition-colors duration-300 text-sm"
+                  placeholder="Organization name (optional)"
+                  data-testid="ewi-contact-company"
+                />
+              </div>
+              <div>
+                <label className="block text-xs tracking-[0.1em] uppercase text-[#a3a3a3] mb-3">
+                  Email <span className="text-[#C5A880]">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={contactForm.email}
+                  onChange={e => setContactForm(p => ({ ...p, email: e.target.value }))}
+                  className="w-full bg-transparent border-b border-[#262626] px-0 py-3 text-[#e5e5e5] placeholder-[#525252] focus:border-[#C5A880] focus:outline-none transition-colors duration-300 text-sm"
+                  placeholder="Your email address"
+                  data-testid="ewi-contact-email-input"
+                />
+              </div>
+              <div>
+                <label className="block text-xs tracking-[0.1em] uppercase text-[#a3a3a3] mb-3">
+                  Message <span className="text-[#C5A880]">*</span>
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={contactForm.message}
+                  onChange={e => setContactForm(p => ({ ...p, message: e.target.value }))}
+                  className="w-full bg-transparent border border-[#262626] p-4 text-[#e5e5e5] placeholder-[#525252] focus:border-[#C5A880] focus:outline-none transition-colors duration-300 text-sm resize-none"
+                  placeholder="How can we assist you?"
+                  data-testid="ewi-contact-message"
+                />
+              </div>
+              <div className="text-center pt-4">
+                <button
+                  type="submit"
+                  disabled={contactSubmitting}
+                  className="bg-[#C5A880] text-[#0a0a0a] px-10 py-4 text-sm tracking-[0.15em] uppercase font-semibold hover:bg-[#A88D66] transition-colors duration-300 inline-flex items-center gap-3"
+                  data-testid="ewi-contact-submit-btn"
+                >
+                  {contactSubmitting ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>
+                  ) : (
+                    <><Send className="w-4 h-4" /> Send Inquiry</>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </section>
 
