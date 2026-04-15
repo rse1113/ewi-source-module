@@ -1170,6 +1170,15 @@ async def stripe_webhook(request: Request):
         payment_status = session_data.get('payment_status')
 
         if event_type == 'checkout.session.completed' and session_id and payment_status == 'paid':
+            # Check for EWI Code purchase
+            ewi_txn = await db.ewi_code_purchases.find_one({"session_id": session_id})
+            if ewi_txn and ewi_txn.get("status") != "active":
+                await db.ewi_code_purchases.update_one(
+                    {"session_id": session_id},
+                    {"$set": {"status": "active", "payment_status": "paid", "activated_at": datetime.now(timezone.utc)}}
+                )
+
+            # Check for subscription purchase
             txn = await db.payment_transactions.find_one({"session_id": session_id})
             if txn and not txn.get("subscription_activated", False):
                 billing = txn.get("billing", "monthly")
@@ -1327,6 +1336,11 @@ async def health():
 # Include the router
 app.include_router(api_router)
 
+# Include EWI Code router
+from ewi_code import router as ewi_code_router, init as ewi_code_init
+ewi_code_init(db, get_current_user, put_object, get_object)
+app.include_router(ewi_code_router)
+
 # CORS - Build allowed origins from env (supports preview, production, and custom domains)
 _cors_origins_raw = os.environ.get("CORS_ORIGINS", "")
 _frontend_url = os.environ.get("FRONTEND_URL", "")
@@ -1408,6 +1422,10 @@ async def startup():
     await db.closet_items.create_index([("user_id", 1), ("item_type", 1)])
     await db.payment_transactions.create_index("session_id", unique=True)
     await db.payment_transactions.create_index("user_id")
+    await db.ewi_code_purchases.create_index("user_id")
+    await db.ewi_code_purchases.create_index("session_id", unique=True)
+    await db.ewi_code_guides.create_index("user_id")
+    await db.ewi_code_company_profiles.create_index("user_id", unique=True)
     
     # Seed admin
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@executivewardrobe.com")

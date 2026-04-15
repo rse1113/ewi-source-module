@@ -188,6 +188,26 @@ const LandingPage = () => {
         </div>
       </section>
 
+      {/* The EWI Code */}
+      <section className="py-20 px-6 border-t border-[#262626]" data-testid="ewi-code-section">
+        <div className="max-w-4xl mx-auto text-center">
+          <p className="text-xs tracking-[0.3em] uppercase text-[#C5A880] mb-6" style={{ fontFamily: "'Manrope', sans-serif" }}>Enterprise Offering</p>
+          <h3 className="font-outfit text-3xl font-light text-[#f5f5f5] mb-4" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+            The EWI Code&#8482;
+          </h3>
+          <p className="text-[#737373] mb-10 max-w-xl mx-auto leading-relaxed">
+            A company-issued appearance doctrine for organizations that demand institutional-grade standards. Custom-branded, role-specific, and built for enterprise distribution.
+          </p>
+          <Link
+            to="/ewi-code"
+            className="inline-flex items-center gap-3 border border-[#C5A880] text-[#C5A880] px-10 py-4 text-sm uppercase tracking-widest hover:bg-[#C5A880] hover:text-[#0a0a0a] transition-all duration-300"
+            data-testid="landing-ewi-code-link"
+          >
+            Explore The EWI Code&#8482; <ArrowRight size={16} />
+          </Link>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="py-20 px-6 border-t border-[#262626]" data-testid="cta-section">
         <div className="max-w-3xl mx-auto text-center">

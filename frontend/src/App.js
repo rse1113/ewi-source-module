@@ -16,6 +16,11 @@ import ProfilePage from './pages/ProfilePage';
 import ClosetPage from './pages/ClosetPage';
 import PricingPage from './pages/PricingPage';
 import SubscriptionSuccessPage from './pages/SubscriptionSuccessPage';
+import EwiCodeLandingPage from './pages/EwiCodeLandingPage';
+import EwiCodeSuccessPage from './pages/EwiCodeSuccessPage';
+import EwiCodeBuilderPage from './pages/EwiCodeBuilderPage';
+import EwiCodePreviewPage from './pages/EwiCodePreviewPage';
+import EwiCodeDashboardPage from './pages/EwiCodeDashboardPage';
 
 import './index.css';
 
@@ -63,6 +68,12 @@ function AppRoutes() {
       {/* Public Routes */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/pricing" element={<PricingPage />} />
+      <Route path="/ewi-code" element={<EwiCodeLandingPage />} />
+      <Route path="/ewi-code/success" element={
+        <ProtectedRoute>
+          <EwiCodeSuccessPage />
+        </ProtectedRoute>
+      } />
       
       {/* Auth Routes */}
       <Route path="/login" element={
@@ -115,6 +126,21 @@ function AppRoutes() {
       <Route path="/subscription/success" element={
         <ProtectedRoute>
           <SubscriptionSuccessPage />
+        </ProtectedRoute>
+      } />
+      <Route path="/ewi-code/builder" element={
+        <ProtectedRoute>
+          <EwiCodeBuilderPage />
+        </ProtectedRoute>
+      } />
+      <Route path="/ewi-code/preview/:id" element={
+        <ProtectedRoute>
+          <EwiCodePreviewPage />
+        </ProtectedRoute>
+      } />
+      <Route path="/ewi-code/dashboard" element={
+        <ProtectedRoute>
+          <EwiCodeDashboardPage />
         </ProtectedRoute>
       } />
       
