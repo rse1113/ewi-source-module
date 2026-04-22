@@ -1,7 +1,7 @@
 # Executive Wardrobe Intelligence (EWI) - Product Requirements Document
 
 ## Problem Statement
-Build a luxury-grade application that generates custom corporate wardrobe systems and outfit recommendations for high-income professionals. Primary features include a Custom Corporate Outfit Guide Generator, an Outfit Generator Engine, a Digital Closet, Subscription Tiers, and The EWI Code™ enterprise product.
+Build a luxury-grade application that generates custom corporate wardrobe systems and outfit recommendations for high-income professionals. Features include Wardrobe Guide Generator, Outfit Engine, Digital Closet, Subscription Tiers, and The EWI Code™ enterprise product with visual mockup generation.
 
 ## Architecture
 - **Frontend**: React + Tailwind CSS + Shadcn UI (port 3000)
@@ -9,9 +9,9 @@ Build a luxury-grade application that generates custom corporate wardrobe system
 - **Auth**: JWT token-based (localStorage + Authorization: Bearer)
 - **API Routing**: Relative `/api/...` paths via Axios instance (`src/utils/api.js`)
 - **Payments**: Stripe (LIVE key) — subscriptions + one-time EWI Code purchases
-- **AI**: OpenAI GPT-5.2 (text) via Emergent LLM Key
+- **AI**: OpenAI GPT-5.2 (text) + GPT Image 1 (visual mockups) via Emergent LLM Key
 - **Storage**: Emergent Object Storage (closet images, company logos)
-- **PDF**: fpdf2 (wardrobe guides + EWI Code documents)
+- **PDF**: fpdf2 (wardrobe guides + EWI Code documents with embedded visuals)
 
 ## Completed Features
 - [x] JWT Authentication (token-based, localStorage)
@@ -19,63 +19,40 @@ Build a luxury-grade application that generates custom corporate wardrobe system
 - [x] Outfit Generator Engine + Quick Outfit Widget
 - [x] Digital Closet with Object Storage
 - [x] Subscription Tiers (Individual/Corporate) via Stripe LIVE
-- [x] 7-Day Free Trial for new users
-- [x] Promo code support (EWIVIP)
+- [x] 7-Day Free Trial + Promo code EWIVIP
 - [x] Custom landing page with executive imagery
-- [x] Download PDF functionality (verified Apr 14, 2026)
-- [x] **The EWI Code™** — Enterprise B2B product (Apr 15, 2026)
-  - Premium landing page with 3-tier pricing ($6,500 / $9,500 / $14,500)
+- [x] **The EWI Code™** — Enterprise B2B product
+  - Premium landing page with 2-tier pricing + Enterprise Protocol Licensing
   - Stripe one-time payment checkout
-  - 7-step builder wizard (Company Identity → Workforce Context → Appearance Standards → Grooming → Roles → Output → Generate)
+  - 7-step builder wizard
   - GPT-5.2 powered corporate appearance doctrine generation
   - Premium PDF export with company branding
-  - Guide management dashboard (save, duplicate, delete)
-  - Tier-based feature gating (basic/expanded/full role depth)
-  - Revision tracking (2/3/5 based on tier)
-  - Company profile & logo upload
+  - Guide management dashboard
+  - Contact form + email link
+- [x] **Visual Mockup Generation** (Apr 22, 2026)
+  - "Include visual mockups" toggle in builder
+  - GPT Image 1 generates 3 premium dark-mode editorial images per guide
+  - Images based on actual wardrobe selections
+  - Inline display in Full Document preview
+  - Dedicated Visual Mockups tab with all images
+  - Regenerate visuals without changing guide text
+  - Images embedded in PDF export
+  - Fallback placeholder blocks when generation fails
 
-## The EWI Code™ — Technical Details
-### Frontend Pages
-- `/ewi-code` — Premium landing page with pricing
-- `/ewi-code/success` — Post-purchase verification
-- `/ewi-code/builder` — 7-step configuration wizard
-- `/ewi-code/preview/:id` — Document preview with tabs (Full/Quick Ref/Enforcement)
-- `/ewi-code/dashboard` — Saved guides management
+## Key Files
+- `/app/backend/server.py` — Main FastAPI server
+- `/app/backend/ewi_code.py` — EWI Code router module
+- `/app/backend/ewi_visual_service.py` — Visual mockup generation service
+- `/app/frontend/src/pages/EwiCodeLandingPage.js` — Landing + pricing + contact
+- `/app/frontend/src/pages/EwiCodeBuilderPage.js` — 7-step builder
+- `/app/frontend/src/pages/EwiCodePreviewPage.js` — Preview + visuals + export
+- `/app/frontend/src/pages/EwiCodeDashboardPage.js` — Guide management
 
-### Backend Module
-- `/app/backend/ewi_code.py` — Separate router module with all EWI Code logic
-- Collections: `ewi_code_purchases`, `ewi_code_guides`, `ewi_code_company_profiles`
-
-### API Endpoints
-- GET `/api/ewi-code/tiers` — Public tier info
-- POST `/api/ewi-code/checkout` — Stripe checkout
-- GET `/api/ewi-code/purchase/status/{session_id}` — Payment verification
-- GET `/api/ewi-code/access` — User access check
-- POST/GET `/api/ewi-code/company-profile` — Company profile CRUD
-- POST `/api/ewi-code/company-profile/logo` — Logo upload
-- POST `/api/ewi-code/guides/generate` — AI generation
-- GET `/api/ewi-code/guides` — List guides
-- GET `/api/ewi-code/guides/{id}` — Get guide
-- POST `/api/ewi-code/guides/{id}/regenerate` — Regenerate with revision tracking
-- POST `/api/ewi-code/guides/{id}/duplicate` — Duplicate guide
-- DELETE `/api/ewi-code/guides/{id}` — Delete guide
-- GET `/api/ewi-code/guides/{id}/pdf` — PDF export
-
-## Backlog (Prioritized)
+## Backlog
 - P2: Export Digital Closet inventory to PDF
 - P2: Save outfit "looks" / history to user profile
 - P3: Visual example pages (do/don't) for EWI Code
 - P3: DOCX export for EWI Code
 - P3: Employee acknowledgment forms
 - P3: CRM for client management
-- P3: White-label guides for firms
-- P3: API for HR onboarding systems
-- P3: Google Analytics Integration
-
-## DB Schema
-- `users`: {email, hashed_password, name, role, subscription, preferences, created_at}
-- `payment_transactions`: {session_id, user_id, amount, status, tier, billing}
-- `wardrobe_guides`: {user_id, input_data, guide_content, created_at}
-- `ewi_code_purchases`: {session_id, user_id, tier, amount, status, payment_status, created_at}
-- `ewi_code_guides`: {user_id, purchase_id, tier, input_data, guide_content, company_name, revision_number, max_revisions, status}
-- `ewi_code_company_profiles`: {user_id, company_name, brand_colors, tagline, leadership_intro, logo_path}
+- P3: White-label guides / Annual update workflows
