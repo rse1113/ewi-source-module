@@ -17,6 +17,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 
 import stripe as stripe_sdk
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from ewi_visual_service import generate_visual_mockups, build_visual_prompts
 
 logger = logging.getLogger(__name__)
 
@@ -170,6 +171,7 @@ class OutputBrandingInput(BaseModel):
     include_quick_reference: bool = True
     include_enforcement_guide: bool = False
     include_onboarding_insert: bool = True
+    include_visual_mockups: bool = True
 
 class EwiCodeGenerateRequest(BaseModel):
     company_profile: CompanyProfileInput
@@ -595,6 +597,15 @@ async def create_ewi_code_guide(req: EwiCodeGenerateRequest, request: Request):
 
     guide_content = await generate_ewi_code_document(input_data, tier)
 
+    # Generate visual mockups if requested
+    visual_assets = []
+    include_visuals = req.output_branding.include_visual_mockups
+    if include_visuals:
+        try:
+            visual_assets = await generate_visual_mockups(input_data, guide_content, max_images=3)
+        except Exception as e:
+            logger.error(f"Visual generation failed: {e}")
+
     guide_doc = {
         "user_id": user["_id"],
         "purchase_id": access["purchase_id"],
@@ -605,6 +616,9 @@ async def create_ewi_code_guide(req: EwiCodeGenerateRequest, request: Request):
         "revision_number": 1,
         "max_revisions": access["max_revisions"],
         "status": "generated",
+        "visual_assets": visual_assets,
+        "visual_generation_status": "generated" if visual_assets else ("skipped" if not include_visuals else "failed"),
+        "visuals_last_generated_at": datetime.now(timezone.utc) if visual_assets else None,
         "created_at": datetime.now(timezone.utc),
         "updated_at": datetime.now(timezone.utc),
     }
@@ -616,6 +630,8 @@ async def create_ewi_code_guide(req: EwiCodeGenerateRequest, request: Request):
         "tier": tier,
         "guide_content": guide_content,
         "revision_number": 1,
+        "visual_assets": [{"label": v["label"], "status": v["status"], "has_image": bool(v.get("image_base64"))} for v in visual_assets],
+        "visual_generation_status": guide_doc["visual_generation_status"],
         "created_at": guide_doc["created_at"].isoformat(),
     }
 
@@ -635,6 +651,8 @@ async def list_ewi_code_guides(request: Request):
         "revision_number": g.get("revision_number", 1),
         "max_revisions": g.get("max_revisions", 2),
         "status": g.get("status", "generated"),
+        "visual_generation_status": g.get("visual_generation_status", "none"),
+        "has_visuals": bool(g.get("visual_assets")),
         "created_at": g["created_at"].isoformat() if isinstance(g["created_at"], datetime) else g["created_at"],
         "updated_at": g["updated_at"].isoformat() if isinstance(g["updated_at"], datetime) else g.get("updated_at", ""),
     } for g in guides]
@@ -661,6 +679,8 @@ async def get_ewi_code_guide(guide_id: str, request: Request):
         "revision_number": guide.get("revision_number", 1),
         "max_revisions": guide.get("max_revisions", 2),
         "status": guide.get("status", "generated"),
+        "visual_assets": [{"label": v.get("label",""), "has_image": bool(v.get("image_base64")), "status": v.get("status","")} for v in guide.get("visual_assets", [])],
+        "visual_generation_status": guide.get("visual_generation_status", "none"),
         "created_at": guide["created_at"].isoformat() if isinstance(guide["created_at"], datetime) else guide["created_at"],
     }
 
@@ -748,6 +768,8 @@ async def duplicate_ewi_code_guide(guide_id: str, request: Request):
         "revision_number": 1,
         "max_revisions": access["max_revisions"],
         "status": "generated",
+        "visual_assets": guide.get("visual_assets", []),
+        "visual_generation_status": guide.get("visual_generation_status", "none"),
         "created_at": datetime.now(timezone.utc),
         "updated_at": datetime.now(timezone.utc),
     }
@@ -758,6 +780,68 @@ async def duplicate_ewi_code_guide(guide_id: str, request: Request):
         "company_name": new_doc["company_name"],
         "message": "Guide duplicated",
     }
+
+
+# ============== Visual Mockup Endpoints ==============
+
+@router.post("/guides/{guide_id}/generate-visuals")
+async def generate_guide_visuals(guide_id: str, request: Request):
+    """Generate or regenerate visual mockups for a guide"""
+    user = await get_current_user(request)
+    try:
+        oid = ObjectId(guide_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Guide not found")
+
+    guide = await db.ewi_code_guides.find_one({"_id": oid, "user_id": user["_id"]})
+    if not guide:
+        raise HTTPException(status_code=404, detail="Guide not found")
+
+    input_data = guide.get("input_data", {})
+    guide_content = guide.get("guide_content", {})
+
+    visual_assets = await generate_visual_mockups(input_data, guide_content, max_images=3)
+
+    await db.ewi_code_guides.update_one(
+        {"_id": oid},
+        {"$set": {
+            "visual_assets": visual_assets,
+            "visual_generation_status": "generated" if any(v.get("image_base64") for v in visual_assets) else "failed",
+            "visuals_last_generated_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc),
+        }}
+    )
+
+    return {
+        "visual_assets": [{"label": v["label"], "has_image": bool(v.get("image_base64")), "status": v["status"]} for v in visual_assets],
+        "visual_generation_status": "generated" if any(v.get("image_base64") for v in visual_assets) else "failed",
+    }
+
+
+@router.get("/guides/{guide_id}/visuals/{index}")
+async def get_guide_visual(guide_id: str, index: int, request: Request):
+    """Serve a visual mockup image by index"""
+    user = await get_current_user(request)
+    try:
+        oid = ObjectId(guide_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Guide not found")
+
+    guide = await db.ewi_code_guides.find_one({"_id": oid, "user_id": user["_id"]})
+    if not guide:
+        raise HTTPException(status_code=404, detail="Guide not found")
+
+    assets = guide.get("visual_assets", [])
+    if index < 0 or index >= len(assets):
+        raise HTTPException(status_code=404, detail="Visual not found")
+
+    b64 = assets[index].get("image_base64")
+    if not b64:
+        raise HTTPException(status_code=404, detail="Image not available")
+
+    import base64 as b64_mod
+    image_bytes = b64_mod.b64decode(b64)
+    return Response(content=image_bytes, media_type="image/png")
 
 
 # ============== PDF Generation ==============
@@ -1010,6 +1094,50 @@ def _build_content_pages(pdf, content):
         pdf.multi_cell(0, 7, _sanitize_text(str(closing)), align='C')
 
 
+def _build_visual_pages(pdf, visual_assets):
+    """Add visual mockup pages to the PDF"""
+    import base64 as b64_mod
+    import tempfile
+    import os
+
+    valid_visuals = [v for v in visual_assets if v.get("image_base64")]
+    if not valid_visuals:
+        return
+
+    pdf.add_page()
+    _add_section_heading(pdf, "Executive Wardrobe Preview")
+    pdf.set_font('Helvetica', '', 9)
+    pdf.set_text_color(160, 160, 160)
+    pdf.cell(0, 6, 'Visual style references based on selected appearance standards.', new_x='LMARGIN', new_y='NEXT')
+    pdf.ln(8)
+
+    for visual in valid_visuals:
+        try:
+            img_bytes = b64_mod.b64decode(visual["image_base64"])
+            tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+            tmp.write(img_bytes)
+            tmp.close()
+
+            # Check remaining space on page
+            if pdf.get_y() > 140:
+                pdf.add_page()
+
+            pdf.set_font('Helvetica', 'B', 9)
+            pdf.set_text_color(197, 168, 128)
+            label = _sanitize_text(visual.get("label", "Visual Reference"))
+            pdf.cell(0, 7, label.upper(), new_x='LMARGIN', new_y='NEXT')
+            pdf.ln(3)
+
+            # Place image centered, max width 170mm
+            x_pos = (210 - 170) / 2
+            pdf.image(tmp.name, x=x_pos, w=170)
+            pdf.ln(10)
+
+            os.unlink(tmp.name)
+        except Exception as e:
+            logger.error(f"Failed to embed visual in PDF: {e}")
+
+
 @router.get("/guides/{guide_id}/pdf")
 async def download_ewi_code_pdf(guide_id: str, request: Request):
     user = await get_current_user(request)
@@ -1032,6 +1160,11 @@ async def download_ewi_code_pdf(guide_id: str, request: Request):
 
     _build_cover_page(pdf, content, company_name)
     _build_content_pages(pdf, content)
+
+    # Add visual mockup pages if they exist
+    visual_assets = guide.get("visual_assets", [])
+    if visual_assets:
+        _build_visual_pages(pdf, visual_assets)
 
     pdf_output = pdf.output()
 

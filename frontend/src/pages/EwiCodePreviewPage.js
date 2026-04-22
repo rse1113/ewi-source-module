@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
-import { ArrowLeft, Download, Copy, Loader2, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Download, Copy, Loader2, ChevronRight, RefreshCw, Image } from 'lucide-react';
 import { toast } from 'sonner';
 
 const Section = ({ title, children }) => (
@@ -25,6 +25,13 @@ const BulletList = ({ items }) => (
   </ul>
 );
 
+const VisualPlaceholder = ({ label }) => (
+  <div className="bg-[#121212] border border-[#262626] aspect-[16/10] flex flex-col items-center justify-center gap-3">
+    <Image className="w-8 h-8 text-[#262626]" strokeWidth={1} />
+    <span className="text-xs text-[#525252] tracking-wider uppercase">{label || 'Visual Unavailable'}</span>
+  </div>
+);
+
 export default function EwiCodePreviewPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -32,6 +39,7 @@ export default function EwiCodePreviewPage() {
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [activeTab, setActiveTab] = useState('full');
+  const [generatingVisuals, setGeneratingVisuals] = useState(false);
 
   const fetchGuide = useCallback(async () => {
     try {
@@ -77,6 +85,20 @@ export default function EwiCodePreviewPage() {
     }
   };
 
+  const handleRegenerateVisuals = async () => {
+    setGeneratingVisuals(true);
+    try {
+      const res = await api.post(`/api/ewi-code/guides/${id}/generate-visuals`);
+      toast.success('Visual mockups regenerated');
+      // Refresh guide data
+      await fetchGuide();
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Visual generation failed');
+    } finally {
+      setGeneratingVisuals(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
@@ -88,11 +110,14 @@ export default function EwiCodePreviewPage() {
   if (!guide) return null;
 
   const c = guide.guide_content || {};
+  const visuals = guide.visual_assets || [];
+  const hasVisuals = visuals.some(v => v.has_image);
 
   const TABS = [
     { key: 'full', label: 'Full Document' },
     { key: 'quick_ref', label: 'Quick Reference' },
     ...(guide.tier !== 'core' ? [{ key: 'enforcement', label: 'Enforcement Guide' }] : []),
+    ...(hasVisuals || guide.visual_generation_status !== 'none' ? [{ key: 'visuals', label: 'Visual Mockups' }] : []),
   ];
 
   return (
@@ -135,12 +160,12 @@ export default function EwiCodePreviewPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-16 border-b border-[#262626]">
+        <div className="flex gap-1 mb-16 border-b border-[#262626] overflow-x-auto">
           {TABS.map(tab => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`px-6 py-3 text-xs tracking-[0.1em] uppercase transition-colors ${
+              className={`px-6 py-3 text-xs tracking-[0.1em] uppercase transition-colors whitespace-nowrap ${
                 activeTab === tab.key ? 'text-[#C5A880] border-b-2 border-[#C5A880]' : 'text-[#a3a3a3] hover:text-[#e5e5e5]'
               }`}
               data-testid={`ewi-tab-${tab.key}`}
@@ -165,6 +190,21 @@ export default function EwiCodePreviewPage() {
               </Section>
             )}
 
+            {/* Executive Wardrobe Preview — Visual inserted inline */}
+            {hasVisuals && visuals[0]?.has_image && (
+              <Section title="Executive Wardrobe Preview">
+                <div className="border border-[#262626] overflow-hidden">
+                  <img
+                    src={`/api/ewi-code/guides/${id}/visuals/0`}
+                    alt="Executive Wardrobe Preview"
+                    className="w-full object-cover"
+                    loading="lazy"
+                    data-testid="ewi-visual-0"
+                  />
+                </div>
+              </Section>
+            )}
+
             {/* Approved Attire */}
             {c.approved_attire && (
               <Section title="Approved Attire">
@@ -176,6 +216,21 @@ export default function EwiCodePreviewPage() {
                       {val?.details && <BulletList items={val.details} />}
                     </div>
                   ))}
+                </div>
+              </Section>
+            )}
+
+            {/* Selected Pieces — Visual */}
+            {hasVisuals && visuals.length > 1 && visuals[1]?.has_image && (
+              <Section title="Selected Pieces">
+                <div className="border border-[#262626] overflow-hidden">
+                  <img
+                    src={`/api/ewi-code/guides/${id}/visuals/1`}
+                    alt="Selected Pieces"
+                    className="w-full object-cover"
+                    loading="lazy"
+                    data-testid="ewi-visual-1"
+                  />
                 </div>
               </Section>
             )}
@@ -232,6 +287,21 @@ export default function EwiCodePreviewPage() {
                       <BulletList items={c.color_guidance.prohibited_patterns} />
                     </div>
                   )}
+                </div>
+              </Section>
+            )}
+
+            {/* Visual Style Reference — Visual */}
+            {hasVisuals && visuals.length > 2 && visuals[2]?.has_image && (
+              <Section title="Visual Style Reference">
+                <div className="border border-[#262626] overflow-hidden">
+                  <img
+                    src={`/api/ewi-code/guides/${id}/visuals/2`}
+                    alt="Visual Style Reference"
+                    className="w-full object-cover"
+                    loading="lazy"
+                    data-testid="ewi-visual-2"
+                  />
                 </div>
               </Section>
             )}
@@ -334,6 +404,72 @@ export default function EwiCodePreviewPage() {
                 </div>
               )}
             </Section>
+          </div>
+        )}
+
+        {activeTab === 'visuals' && (
+          <div data-testid="ewi-preview-visuals">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h3 className="text-xl font-medium text-[#C5A880] tracking-wide uppercase" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '0.85rem', letterSpacing: '0.15em' }}>
+                  Visual Mockups
+                </h3>
+                <div className="w-12 h-px bg-[#C5A880]/40 mt-1" />
+              </div>
+              <button
+                onClick={handleRegenerateVisuals}
+                disabled={generatingVisuals}
+                className="flex items-center gap-2 border border-[#262626] px-4 py-2 text-xs tracking-[0.1em] uppercase text-[#a3a3a3] hover:text-[#C5A880] hover:border-[#C5A880]/30 transition-all"
+                data-testid="ewi-regenerate-visuals-btn"
+              >
+                {generatingVisuals ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+                {generatingVisuals ? 'Generating...' : 'Regenerate Visuals'}
+              </button>
+            </div>
+
+            {generatingVisuals && (
+              <div className="text-center py-16">
+                <Loader2 className="w-8 h-8 text-[#C5A880] animate-spin mx-auto mb-4" />
+                <p className="text-sm text-[#a3a3a3]">Generating premium visual mockups...</p>
+                <p className="text-xs text-[#525252] mt-2">This may take up to 2 minutes.</p>
+              </div>
+            )}
+
+            {!generatingVisuals && (
+              <div className="space-y-12">
+                {visuals.map((visual, i) => (
+                  <div key={i}>
+                    <p className="text-xs tracking-[0.15em] uppercase text-[#a3a3a3] mb-4">{visual.label}</p>
+                    {visual.has_image ? (
+                      <div className="border border-[#262626] overflow-hidden">
+                        <img
+                          src={`/api/ewi-code/guides/${id}/visuals/${i}`}
+                          alt={visual.label}
+                          className="w-full object-cover"
+                          loading="lazy"
+                          data-testid={`ewi-visual-tab-${i}`}
+                        />
+                      </div>
+                    ) : (
+                      <VisualPlaceholder label={visual.label} />
+                    )}
+                  </div>
+                ))}
+                {visuals.length === 0 && !hasVisuals && (
+                  <div className="text-center py-16">
+                    <Image className="w-10 h-10 text-[#262626] mx-auto mb-4" strokeWidth={1} />
+                    <p className="text-sm text-[#a3a3a3] mb-6">No visual mockups generated for this guide.</p>
+                    <button
+                      onClick={handleRegenerateVisuals}
+                      className="bg-[#C5A880] text-[#0a0a0a] px-8 py-3 text-xs tracking-[0.15em] uppercase font-semibold hover:bg-[#A88D66] transition-colors"
+                      data-testid="ewi-generate-visuals-btn"
+                    >
+                      Generate Visual Mockups
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

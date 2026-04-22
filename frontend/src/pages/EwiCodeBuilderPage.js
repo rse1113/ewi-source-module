@@ -99,7 +99,7 @@ export default function EwiCodeBuilderPage() {
   });
   const [output, setOutput] = useState({
     document_title: '', include_cover_page: true, include_quick_reference: true,
-    include_enforcement_guide: false, include_onboarding_insert: true,
+    include_enforcement_guide: false, include_onboarding_insert: true, include_visual_mockups: true,
   });
 
   const [deptInput, setDeptInput] = useState('');
@@ -423,12 +423,16 @@ export default function EwiCodeBuilderPage() {
               { key: 'include_quick_reference', label: 'Quick Reference Summary' },
               { key: 'include_onboarding_insert', label: 'Onboarding Insert' },
               { key: 'include_enforcement_guide', label: 'Manager Enforcement Guide', gated: access?.tier === 'core' },
+              { key: 'include_visual_mockups', label: 'Visual Mockups', desc: 'Premium dark-mode editorial wardrobe imagery' },
             ].map(item => (
               <div key={item.key} className="flex items-center justify-between py-3 border-b border-[#262626]/50">
-                <span className={`text-sm ${item.gated ? 'text-[#525252]' : 'text-[#a3a3a3]'}`}>
-                  {item.label}
-                  {item.gated && <span className="ml-2 text-xs text-[#525252]">(Executive+ Edition)</span>}
-                </span>
+                <div>
+                  <span className={`text-sm ${item.gated ? 'text-[#525252]' : 'text-[#a3a3a3]'}`}>
+                    {item.label}
+                    {item.gated && <span className="ml-2 text-xs text-[#525252]">(Executive+ Edition)</span>}
+                  </span>
+                  {item.desc && <p className="text-xs text-[#525252] mt-1">{item.desc}</p>}
+                </div>
                 <button
                   type="button"
                   disabled={item.gated}
@@ -469,9 +473,13 @@ export default function EwiCodeBuilderPage() {
                 <span className="text-[#a3a3a3]">Edition</span>
                 <span className="text-[#C5A880]">{access?.tier_name}</span>
               </div>
-              <div className="flex justify-between pb-3">
+              <div className="flex justify-between border-b border-[#262626]/50 pb-3">
                 <span className="text-[#a3a3a3]">Revisions Available</span>
                 <span className="text-[#e5e5e5]">{access?.max_revisions}</span>
+              </div>
+              <div className="flex justify-between pb-3">
+                <span className="text-[#a3a3a3]">Visual Mockups</span>
+                <span className={output.include_visual_mockups ? 'text-[#C5A880]' : 'text-[#525252]'}>{output.include_visual_mockups ? 'Included' : 'Excluded'}</span>
               </div>
             </div>
           </div>
@@ -491,7 +499,11 @@ export default function EwiCodeBuilderPage() {
             )}
           </button>
           {generating && (
-            <p className="text-xs text-[#525252] text-center">This may take up to 30 seconds. Please do not close this page.</p>
+            <p className="text-xs text-[#525252] text-center">
+              {output.include_visual_mockups
+                ? 'Generating document and visual mockups. This may take up to 2 minutes. Please do not close this page.'
+                : 'This may take up to 60 seconds. Please do not close this page.'}
+            </p>
           )}
         </div>
       );
