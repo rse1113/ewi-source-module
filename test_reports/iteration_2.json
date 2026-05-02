@@ -1,0 +1,36 @@
+{
+  "summary": "Phase 2 backend testing: Emergent Google Auth, tier gating, auth-aware saved-sources & bookmarks, anonymous migration, and Stripe. 19/21 pytest cases pass. Auth (401/me/logout), tier gating (free=2, source/pro=5, expired->free, guide respected), auth-aware CRUD + anonymous fallbacks, 400 on missing user_id, Stripe auth/package validation, and anonymous->authenticated migration all verified. Two real backend defects uncovered: (1) GET /api/payments/status returns 500 because CheckoutError from Emergent Stripe proxy is uncaught; (2) CORS middleware effectively disables credentials because CORS_ORIGINS='*' is incompatible with allow_credentials=True in Starlette.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/payments/status/{session_id}", "issue": "Uncaught emergentintegrations CheckoutError -> 500 when Stripe proxy returns 'No such checkout.session' for a freshly created test-mode session. Needs try/except that returns 502/503 or degrades gracefully and keeps stored pending row.", "priority": "HIGH"},
+      {"endpoint": "CORS middleware (app.add_middleware)", "issue": "CORS_ORIGINS='*' with allow_credentials=True causes Starlette to omit Access-Control-Allow-Credentials header, breaking cookie-based auth from browser. Use explicit origin list (REACT_APP_BACKEND_URL / frontend origin) or allow_origin_regex.", "priority": "HIGH"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_auth_payments_phase2.py",
+    "/app/test_reports/pytest/phase2_results.xml"
+  ],
+  "action_items": [
+    "Wrap stripe_checkout.get_checkout_status in try/except CheckoutError in /api/payments/status; return 502 or a payload with payment_status='unknown' instead of 500",
+    "Replace CORS_ORIGINS='*' + allow_credentials=True with a concrete origin list (frontend prod URL + localhost) or use allow_origin_regex so Access-Control-Allow-Credentials is emitted",
+    "Positive path of /api/auth/session cannot be tested without real Emergent OAuth session_id; negative (invalid id -> 401) is covered. Migration logic verified by replaying the same DB ops the endpoint performs."
+  ],
+  "critical_code_review_comments": [
+    "server.py line 613: session_token is taken directly from Emergent's /session-data response without fallback or validation — if Emergent returns None, a NULL token is stored in DB. Add a guard.",
+    "server.py /payments/status: after applying subscription, should also update payment_transactions.applied & users.current_period_end inside a transaction or at minimum guard against double application (race condition between webhook and polling both marking applied=True).",
+    "server.py /webhook/stripe uses SUBSCRIPTION_PACKAGES[tx['package_id']] without KeyError guard (line ~826).",
+    "No index on users.email / user_sessions.session_token / bookmarks.(user_id, retailer_id) — add unique indexes for correctness + performance.",
+    "_user_tier silently downgrades expired paid users to 'free' but never updates DB. Consider a background sweeper to actually reset subscription_tier so Stripe reconciliation is easier.",
+    "server.py is now 867 lines — close to the 700 line threshold; suggest splitting auth/payments/source into separate routers."
+  ],
+  "updated_files": ["/app/backend/tests/test_auth_payments_phase2.py"],
+  "success_rate": {"backend": "90% (19/21)", "frontend": "N/A"},
+  "test_credentials": "Test users + session tokens are seeded directly into MongoDB by the test fixtures (prefix TEST_user_/TEST_sess_, email test.user.*@example.com). Automatic cleanup at session end. Positive /auth/session path requires a real Emergent OAuth session_id and could not be exercised end-to-end.",
+  "seed_data_creation": "Per-session fixtures insert: 1 free user, 1 source-tier user (future period_end), 1 pro-tier user (future period_end), 1 source-tier user (expired period_end). Migration test also seeds anonymous saved_sources + bookmarks via public API and a pre-existing bookmark under the new user to verify dedup.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run pytest /app/backend/tests/test_auth_payments_phase2.py -v. After fixes, the two failing tests (TestStripePayments::test_checkout_creates_session_and_db_row and TestCORS::test_cors_allows_credentials) should pass. Regression file for phase 1 is /app/backend/tests/test_ewi_source.py — still passes. Do NOT attempt to hit /api/auth/session with a real session_id; use MongoDB-seeded sessions + Authorization: Bearer header.",
+  "rca of the issue": "Stripe 500: StripeCheckout.get_checkout_status raises CheckoutError (wrapping stripe._error.InvalidRequestError 'No such checkout.session') because the Emergent Stripe gateway does not persist just-created test checkout sessions for retrieval via its proxy. Backend handler does not catch CheckoutError, so FastAPI returns 500. Fix: except CheckoutError -> return PaymentStatusResponse with payment_status='unknown', status='pending', applied=False OR raise HTTPException(502). CORS: Starlette's CORSMiddleware ignores allow_credentials when allow_origins contains '*' (CORS spec). Fix: set CORS_ORIGINS to concrete comma-separated list of frontend origins."
+}

@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, getUserId } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { Bookmark, Trash2 } from "lucide-react";
+import { Bookmark, Trash2, LogIn } from "lucide-react";
 
 export default function SavedPage() {
+    const { user, loading: authLoading } = useAuth();
     const [sources, setSources] = useState([]);
     const [bookmarks, setBookmarks] = useState([]);
     const [retailers, setRetailers] = useState({});
@@ -12,10 +15,10 @@ export default function SavedPage() {
     const load = async () => {
         try {
             setLoading(true);
-            const uid = getUserId();
+            const cfg = user ? {} : { params: { user_id: getUserId() } };
             const [s, b, r] = await Promise.all([
-                api.get("/saved-sources", { params: { user_id: uid } }),
-                api.get("/bookmarks", { params: { user_id: uid } }),
+                api.get("/saved-sources", cfg),
+                api.get("/bookmarks", cfg),
                 api.get("/retailers"),
             ]);
             const retailerMap = {};
@@ -29,16 +32,20 @@ export default function SavedPage() {
     };
 
     useEffect(() => {
+        if (authLoading) return;
         load();
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [authLoading, user?.user_id]);
 
     const removeSource = async (id) => {
-        await api.delete(`/saved-sources/${id}`, { params: { user_id: getUserId() } });
+        const cfg = user ? {} : { params: { user_id: getUserId() } };
+        await api.delete(`/saved-sources/${id}`, cfg);
         toast.success("Removed from library");
         load();
     };
     const removeBookmark = async (id) => {
-        await api.delete(`/bookmarks/${id}`, { params: { user_id: getUserId() } });
+        const cfg = user ? {} : { params: { user_id: getUserId() } };
+        await api.delete(`/bookmarks/${id}`, cfg);
         toast.success("Bookmark removed");
         load();
     };
@@ -55,13 +62,30 @@ export default function SavedPage() {
                 Your private library of sourcing results and bookmarked retailers.
             </p>
 
+            {!user && !authLoading && (
+                <div
+                    className="mt-8 ewi-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                    data-testid="saved-anon-banner"
+                >
+                    <p className="text-sm text-[#b5b0a1]">
+                        You're browsing anonymously. Sign in to preserve your library across devices.
+                    </p>
+                    <Link
+                        to="/login"
+                        data-testid="saved-signin-link"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 text-[11px] tracking-[0.22em] uppercase text-[#c8a96a] border border-[#c8a96a] hover:bg-[#c8a96a] hover:text-[#0a0a0b] rounded-sm transition-colors"
+                    >
+                        <LogIn size={13} /> Sign in
+                    </Link>
+                </div>
+            )}
+
             {loading && (
                 <p className="mt-12 text-sm text-[#8a8577]" data-testid="saved-loading">
                     Loading…
                 </p>
             )}
 
-            {/* Bookmarked retailers */}
             <section className="mt-14" data-testid="bookmarked-retailers-section">
                 <h2 className="font-serif-display text-2xl text-[#e8e6e1] flex items-center gap-3">
                     <Bookmark size={18} className="text-[#c8a96a]" />
@@ -105,7 +129,6 @@ export default function SavedPage() {
                 )}
             </section>
 
-            {/* Saved sourcing results */}
             <section className="mt-16" data-testid="saved-sources-section">
                 <h2 className="font-serif-display text-2xl text-[#e8e6e1]">
                     Sourcing library

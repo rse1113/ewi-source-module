@@ -1,21 +1,26 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import SearchForm from "@/components/source/SearchForm";
 import RetailerCard from "@/components/source/RetailerCard";
 import { api, getUserId } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { Save } from "lucide-react";
+import { Save, Sparkles } from "lucide-react";
 
 export default function SourcePage() {
     const [loading, setLoading] = useState(false);
     const [query, setQuery] = useState(null);
     const [results, setResults] = useState([]);
+    const [meta, setMeta] = useState({ tier: "free", unlocked_count: 2 });
     const [bookmarked, setBookmarked] = useState({});
+    const { user, tier } = useAuth();
 
     const runSearch = async (form) => {
         try {
             setLoading(true);
             const { data } = await api.post("/source/search", form);
-            setResults(data.results.slice(0, 5));
+            setResults(data.results);
+            setMeta({ tier: data.tier, unlocked_count: data.unlocked_count });
             setQuery(form);
             refreshBookmarks();
             toast.success("Sourcing complete");
@@ -28,9 +33,8 @@ export default function SourcePage() {
 
     const refreshBookmarks = async () => {
         try {
-            const { data } = await api.get("/bookmarks", {
-                params: { user_id: getUserId() },
-            });
+            const cfg = user ? {} : { params: { user_id: getUserId() } };
+            const { data } = await api.get("/bookmarks", cfg);
             const map = {};
             data.forEach((b) => (map[b.retailer_id] = b.id));
             setBookmarked(map);
@@ -43,10 +47,14 @@ export default function SourcePage() {
         const existing = bookmarked[rid];
         try {
             if (existing) {
-                await api.delete(`/bookmarks/${existing}`, { params: { user_id: getUserId() } });
+                const cfg = user ? {} : { params: { user_id: getUserId() } };
+                await api.delete(`/bookmarks/${existing}`, cfg);
                 toast.success("Bookmark removed");
             } else {
-                await api.post("/bookmarks", { user_id: getUserId(), retailer_id: rid });
+                const body = user
+                    ? { retailer_id: rid }
+                    : { user_id: getUserId(), retailer_id: rid };
+                await api.post("/bookmarks", body);
                 toast.success("Retailer bookmarked");
             }
             refreshBookmarks();
@@ -58,12 +66,15 @@ export default function SourcePage() {
     const saveSource = async () => {
         if (!query || !results.length) return;
         try {
-            await api.post("/saved-sources", {
-                user_id: getUserId(),
+            const body = {
                 query,
-                retailer_ids: results.map((r) => r.retailer.id),
+                retailer_ids: results
+                    .filter((r) => !r.locked)
+                    .map((r) => r.retailer.id),
                 label: `${query.item_type} · ${query.fit}`,
-            });
+            };
+            if (!user) body.user_id = getUserId();
+            await api.post("/saved-sources", body);
             toast.success("Sourcing saved to library");
         } catch {
             toast.error("Save failed");
@@ -83,6 +94,23 @@ export default function SourcePage() {
                 returns ranked, confidence-scored guidance.
             </p>
 
+            {tier === "free" && (
+                <div
+                    className="mt-8 ewi-card p-5 flex items-center justify-between gap-4 border-[#2c2a24]"
+                    data-testid="free-tier-banner"
+                >
+                    <div className="flex items-center gap-3">
+                        <Sparkles size={16} className="text-[#c8a96a]" />
+                        <p className="text-sm text-[#b5b0a1]">
+                            Free access: top 2 full retailers · ranks 3–5 locked.{" "}
+                            <Link to="/pricing" className="text-[#c8a96a] ewi-link">
+                                Unlock full scoring
+                            </Link>
+                        </p>
+                    </div>
+                </div>
+            )}
+
             <div className="mt-12">
                 <SearchForm onSearch={runSearch} loading={loading} />
             </div>
@@ -95,7 +123,7 @@ export default function SourcePage() {
                                 Ranked recommendations
                             </p>
                             <h2 className="font-serif-display text-3xl text-[#e8e6e1] mt-2">
-                                Top {results.length} retailers
+                                Top {results.length} retailers · {meta.unlocked_count} unlocked
                             </h2>
                         </div>
                         <button
