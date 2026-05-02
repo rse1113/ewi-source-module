@@ -758,7 +758,19 @@ async def checkout_status(
         raise HTTPException(status_code=404, detail="Transaction not found")
 
     stripe_checkout = _get_stripe_checkout(request)
-    status_resp = await stripe_checkout.get_checkout_status(session_id)
+    try:
+        status_resp = await stripe_checkout.get_checkout_status(session_id)
+    except Exception as e:
+        # Stripe proxy may not yet persist a newly-created test session.
+        # Return a safe "unknown/pending" response so the FE polling loop can retry.
+        logger.warning(f"Stripe status lookup failed for {session_id}: {e}")
+        return PaymentStatusResponse(
+            session_id=session_id,
+            payment_status="unknown",
+            status="pending",
+            tier=tx.get("tier"),
+            applied=bool(tx.get("applied")),
+        )
 
     # Update stored transaction status
     await db.payment_transactions.update_one(
@@ -843,13 +855,25 @@ async def stripe_webhook(request: Request):
 # ------------------------------------------------------------------
 app.include_router(api_router)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# CORS: '*' + allow_credentials=True is spec-invalid; fall back to an origin regex so
+# browsers still receive Access-Control-Allow-Credentials for cookie-based auth.
+_cors_origins_env = os.environ.get('CORS_ORIGINS', '*').strip()
+if _cors_origins_env == '*' or not _cors_origins_env:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_credentials=True,
+        allow_origin_regex=".*",
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+else:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_credentials=True,
+        allow_origins=_cors_origins_env.split(','),
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)

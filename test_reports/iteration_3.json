@@ -1,0 +1,32 @@
+{
+  "summary": "Phase 2 retest of the two criticals from iteration_2. Both fixes VERIFIED. FIX #1 (/api/payments/status graceful fallback on unknown Stripe session): 4/4 pass — endpoint no longer 500s; returns HTTP 200 with { session_id, payment_status: 'unknown', status: 'pending', tier, applied: false }, and still enforces auth (401) and ownership (404). FIX #2 (CORS Access-Control-Allow-Credentials on actual GET): 3/3 pass — ACAC=true present on actual GET /api/ with Origin (both same-origin and cross-origin via ingress), and direct-to-backend (localhost:8001) call confirms allow_origin_regex='.*' + allow_credentials=True correctly echoes Origin and emits ACAC=true. 7/7 total retest cases pass.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "OPTIONS /api/* (preflight)", "issue": "Kubernetes/Cloudflare ingress intercepts preflight and responds with its own CORS headers (ACAO=*, NO Access-Control-Allow-Credentials). Backend CORSMiddleware never sees the request. Not blocking because frontend and backend share the same ingress origin (path-based /api/*), so browsers skip CORS entirely. Only relevant if a truly cross-origin consumer needs cookie auth — in that case ingress config must be adjusted, not backend code."},
+      {"endpoint": "GET /api/* (actual)", "issue": "Ingress rewrites Access-Control-Allow-Origin to '*' on the way back to client even though backend emits the echoed Origin. ACAC=true IS preserved (main agent's required invariant). Again an ingress-layer detail, not a backend defect."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_phase2_retest_fixes.py",
+    "/app/test_reports/pytest/phase2_retest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py /payments/status catches a broad 'except Exception' for the Stripe status lookup. Works, but narrowing to emergentintegrations.CheckoutError (or at least logging the exception type) would prevent masking future unrelated bugs (network timeouts, Mongo errors if code is reordered).",
+    "Graceful fallback path returns tier/applied from the stored txn but does NOT update payment_transactions.payment_status/status/updated_at. Consider setting payment_status='unknown' and bumping updated_at so stale rows are visible in ops queries.",
+    "CORS branch uses allow_origin_regex='.*' which is functionally equivalent to allow_origins=['*'] + allow_credentials=True but bypasses Starlette's spec guard. Fine for dev; for prod tighten to a regex of real frontend origins (e.g., r'https://.*\\.emergentagent\\.com').",
+    "server.py is 891 lines — past the 700-line threshold called out in iteration_2. Still worth splitting into auth/payments/source routers but out of scope for this retest."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_phase2_retest_fixes.py"
+  ],
+  "success_rate": {"backend": "100% (7/7 retest)", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "Seeded directly into MongoDB per /app/auth_testing.md — TEST_user_*/TEST_sess_* prefix, cleaned up at module end.",
+  "seed_data_creation": "Module-scope free_user fixture + per-test payment_transactions rows with fake 'cs_test_UNKNOWN_*' session_ids that Stripe proxy cannot resolve. Also seeds a secondary user for the ownership-404 regression case.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Both iteration_2 criticals are fixed. The retest file /app/backend/tests/test_phase2_retest_fixes.py is the regression for these two fixes and runs in <2s. Phase 1 (/app/backend/tests/test_ewi_source.py) and Phase 2 (/app/backend/tests/test_auth_payments_phase2.py) were NOT rerun per main agent's instruction, but nothing in server.py changed outside the two targeted areas. If re-running full suite, the old TestStripePayments::test_checkout_creates_session_and_db_row now also benefits from the fix (status endpoint no longer 500s) and should pass. The TestCORS::test_cors_allows_credentials preflight test in test_auth_payments_phase2.py may still fail because the ingress strips ACAC from preflight — that is an ingress-layer artefact, not a backend regression; consider marking xfail or switching it to an actual GET assertion.",
+  "rca_of_the_issue": "FIX #1 — verified: try/except Exception around stripe_checkout.get_checkout_status returns PaymentStatusResponse(payment_status='unknown', status='pending', tier=<stored>, applied=<stored>). Confirmed with a DB-seeded transaction whose session_id Stripe proxy cannot look up (fake 'cs_test_UNKNOWN_<uuid>'). Also confirmed auth (401) and ownership (404) checks still execute before the try block so they are not bypassed. FIX #2 — verified: allow_origin_regex='.*' + allow_credentials=True causes Starlette CORSMiddleware to echo the request Origin as ACAO and emit ACAC=true on actual requests. Direct localhost:8001 curl shows 'access-control-allow-credentials: true' and 'access-control-allow-origin: <Origin>'. Public ingress rewrites ACAO to '*' but preserves ACAC=true on actual GET, satisfying the main agent's spec that same-origin/cookie auth works from a browser."
+}
