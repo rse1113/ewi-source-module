@@ -3,10 +3,28 @@ import axios from "axios";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 export const API = `${BACKEND_URL}/api`;
 
-// withCredentials: true so the httpOnly session_token cookie is sent on requests
-export const api = axios.create({
-    baseURL: API,
-    withCredentials: true,
+// Plain axios instance — no withCredentials so that CORS wildcard origins are OK.
+// Auth is delivered via Authorization: Bearer <token>, taken from localStorage.
+export const api = axios.create({ baseURL: API });
+
+const TOKEN_KEY = "ewi_session_token";
+
+export function getSessionToken() {
+    return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setSessionToken(token) {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+}
+
+api.interceptors.request.use((config) => {
+    const token = getSessionToken();
+    if (token) {
+        config.headers = config.headers || {};
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
 });
 
 // Anonymous (pre-auth) user id — persists in localStorage and is merged into

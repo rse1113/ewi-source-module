@@ -97,6 +97,12 @@ export default function Navbar() {
                                     {user.email}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator className="bg-[#26251f]" />
+                                <DropdownMenuItem asChild className="cursor-pointer focus:bg-[#1a1a1c]">
+                                    <Link to="/account" data-testid="menu-account-link" className="w-full">
+                                        <UserIcon size={14} className="mr-2" /> Account & billing
+                                    </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator className="bg-[#26251f]" />
                                 <DropdownMenuItem
                                     onClick={handleLogout}
                                     data-testid="logout-btn"

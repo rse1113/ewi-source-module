@@ -1,6 +1,6 @@
-import { Bookmark, BookmarkCheck, ExternalLink, Lock } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Bookmark, BookmarkCheck, ExternalLink, Lock, Loader2 } from "lucide-react";
 import ScoreBar from "./ScoreBar";
+import { useCheckout } from "@/lib/useCheckout";
 
 export default function RetailerCard({
     rank,
@@ -9,6 +9,7 @@ export default function RetailerCard({
     isBookmarked,
 }) {
     const { retailer, score, rationale, locked, total_score } = rec;
+    const { start, pendingId } = useCheckout();
 
     if (locked) {
         return (
@@ -16,7 +17,6 @@ export default function RetailerCard({
                 className="ewi-card relative p-6 md:p-8 flex flex-col gap-5 overflow-hidden"
                 data-testid={`retailer-card-locked-${retailer.id}`}
             >
-                {/* Subtle diagonal shimmer overlay */}
                 <div
                     className="absolute inset-0 pointer-events-none opacity-60"
                     style={{
@@ -57,17 +57,30 @@ export default function RetailerCard({
                     </p>
                 </div>
 
-                <div className="relative flex items-center justify-between gap-4 pt-2">
+                <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
                     <p className="text-[11px] tracking-[0.15em] uppercase text-[#8a8577]">
                         Unlock rank 03–05 and full scoring
                     </p>
-                    <Link
-                        to="/pricing"
-                        data-testid={`unlock-cta-${retailer.id}`}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#c8a96a] hover:bg-[#d4b879] text-[#0a0a0b] text-[11px] tracking-[0.22em] uppercase rounded-sm transition-colors"
-                    >
-                        Unlock
-                    </Link>
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={() => start("source")}
+                            disabled={pendingId !== null}
+                            data-testid={`inline-checkout-source-${retailer.id}`}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#c8a96a] hover:bg-[#d4b879] disabled:opacity-60 text-[#0a0a0b] text-[11px] tracking-[0.22em] uppercase rounded-sm transition-colors"
+                        >
+                            {pendingId === "source" && <Loader2 size={12} className="animate-spin" />}
+                            {pendingId === "source" ? "Redirecting…" : "Unlock · $19"}
+                        </button>
+                        <button
+                            onClick={() => start("pro")}
+                            disabled={pendingId !== null}
+                            data-testid={`inline-checkout-pro-${retailer.id}`}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#c8a96a] hover:bg-[#c8a96a] hover:text-[#0a0a0b] disabled:opacity-60 text-[#c8a96a] text-[11px] tracking-[0.22em] uppercase rounded-sm transition-colors"
+                        >
+                            {pendingId === "pro" && <Loader2 size={12} className="animate-spin" />}
+                            {pendingId === "pro" ? "…" : "Pro · $39"}
+                        </button>
+                    </div>
                 </div>
             </article>
         );

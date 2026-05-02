@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { api, getUserId, clearAnonymousUser } from "@/lib/api";
+import { api, getUserId, clearAnonymousUser, setSessionToken, getSessionToken } from "@/lib/api";
 
 const AuthContext = createContext(null);
 
@@ -8,10 +8,17 @@ export function AuthProvider({ children }) {
     const [loading, setLoading] = useState(true);
 
     const checkAuth = useCallback(async () => {
+        if (!getSessionToken()) {
+            setUser(null);
+            setLoading(false);
+            return;
+        }
         try {
             const { data } = await api.get("/auth/me");
             setUser(data);
         } catch {
+            // Token is invalid / expired — drop it
+            setSessionToken(null);
             setUser(null);
         } finally {
             setLoading(false);
@@ -34,8 +41,10 @@ export function AuthProvider({ children }) {
             session_id: sessionId,
             anonymous_user_id: anon,
         });
+        if (data?.session_token) {
+            setSessionToken(data.session_token);
+        }
         setUser(data.user);
-        // Clear anonymous id so future actions use the authenticated account
         clearAnonymousUser();
         return data;
     };
@@ -46,10 +55,10 @@ export function AuthProvider({ children }) {
         } catch {
             // ignore
         }
+        setSessionToken(null);
         setUser(null);
     };
 
-    // Tier helpers
     const tier = user?.subscription_tier || "free";
     const isPaid = tier === "source" || tier === "pro";
 

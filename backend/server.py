@@ -303,6 +303,36 @@ async def _resolve_session_token(
     return None
 
 
+async def _apply_expiry_sweep(user: Optional[dict]) -> Optional[dict]:
+    """Persistently downgrade a user whose paid subscription has expired.
+    Returns the possibly-updated user dict. Safe to call on every read."""
+    if not user:
+        return user
+    tier = user.get("subscription_tier", "free")
+    cpe = user.get("current_period_end")
+    if tier in {"source", "pro"} and cpe:
+        try:
+            if isinstance(cpe, str):
+                dt = datetime.fromisoformat(cpe.replace("Z", "+00:00"))
+            else:
+                dt = cpe
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            if dt < _now():
+                await db.users.update_one(
+                    {"user_id": user["user_id"]},
+                    {"$set": {
+                        "subscription_tier": "free",
+                        "subscription_expired_at": _iso(),
+                    }},
+                )
+                user["subscription_tier"] = "free"
+                user["subscription_expired_at"] = _iso()
+        except Exception:
+            pass
+    return user
+
+
 async def get_current_user(
     session_token: Optional[str] = Cookie(default=None),
     authorization: Optional[str] = Header(default=None),
@@ -316,13 +346,13 @@ async def get_current_user(
         return None
     expires_at = session.get("expires_at")
     if isinstance(expires_at, str):
-        expires_at = datetime.fromisoformat(expires_at)
+        expires_at = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
     if expires_at and expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     if expires_at and expires_at < _now():
         return None
     user = await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0})
-    return user
+    return await _apply_expiry_sweep(user)
 
 
 def _user_tier(user: Optional[dict]) -> str:
@@ -619,7 +649,7 @@ async def auth_session(req: SessionExchangeRequest, response: Response):
         "created_at": _iso(),
     })
 
-    # Set httpOnly cookie
+    # Set httpOnly cookie (works for same-origin deployments)
     response.set_cookie(
         key="session_token",
         value=session_token,
@@ -654,7 +684,9 @@ async def auth_session(req: SessionExchangeRequest, response: Response):
         migrated = {"saved_sources": ss.modified_count, "bookmarks": moved}
 
     user_doc = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})
-    return {"user": user_doc, "migrated": migrated}
+    # Also return the token in the body so cross-origin frontends (which cannot
+    # rely on cookies with CORS wildcard) can use Authorization: Bearer instead.
+    return {"user": user_doc, "session_token": session_token, "migrated": migrated}
 
 
 @api_router.get("/auth/me")
@@ -678,6 +710,63 @@ async def auth_logout(
     if token:
         await db.user_sessions.delete_one({"session_token": token})
     response.delete_cookie("session_token", path="/")
+    return {"ok": True}
+
+
+# ---------- Subscription management ----------
+@api_router.get("/subscription")
+async def get_subscription(
+    session_token: Optional[str] = Cookie(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
+    user = await get_current_user(session_token, authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return {
+        "tier": user.get("subscription_tier", "free"),
+        "current_period_end": user.get("current_period_end"),
+        "cancel_at_period_end": bool(user.get("cancel_at_period_end")),
+        "subscription_expired_at": user.get("subscription_expired_at"),
+    }
+
+
+@api_router.post("/subscription/cancel")
+async def cancel_subscription(
+    session_token: Optional[str] = Cookie(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
+    """Marks the subscription to not renew. User retains access until current_period_end."""
+    user = await get_current_user(session_token, authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    tier = user.get("subscription_tier", "free")
+    if tier not in {"source", "pro"}:
+        raise HTTPException(status_code=400, detail="No active paid subscription")
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {
+            "cancel_at_period_end": True,
+            "cancelled_at": _iso(),
+        }},
+    )
+    return {"ok": True, "tier": tier, "access_until": user.get("current_period_end")}
+
+
+@api_router.post("/subscription/reactivate")
+async def reactivate_subscription(
+    session_token: Optional[str] = Cookie(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
+    user = await get_current_user(session_token, authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if not user.get("cancel_at_period_end"):
+        raise HTTPException(status_code=400, detail="Subscription is not scheduled to cancel")
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"cancel_at_period_end": False},
+         "$unset": {"cancelled_at": ""}},
+    )
     return {"ok": True}
 
 

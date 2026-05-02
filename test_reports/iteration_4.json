@@ -1,0 +1,31 @@
+{
+  "summary": "Phase 3 backend testing complete — Subscription management + DB-level expiry sweep + /auth/session shape + Phase 1/2 regression. 28/28 pass (100%). Sweep persistence verified at MongoDB row level (subscription_tier flips 'source'/'pro' -> 'free' AND subscription_expired_at stamped as parseable ISO). Sweep also confirmed firing on /api/source/search via get_current_user. Cancel preserves tier and just flips cancel_at_period_end=true. Reactivate clears the flag. All endpoints enforce 401 unauthenticated. Regression: retailers/guides/source-search-gating (free=2 unlocked rationale=null/score=null on locked, source/pro=5 fully unlocked), bookmarks/saved-sources auth-aware, /payments/checkout creates Stripe session, /payments/status graceful 'unknown' fallback all green.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_phase3_subscription.py",
+    "/app/test_reports/pytest/phase3_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is now 980 lines — well past the 700-line threshold. Should be split into auth_router / subscription_router / payments_router / source_router. Out of scope for this verification but increasingly urgent.",
+    "_apply_expiry_sweep silently swallows all parse exceptions (try/except Exception: pass on line 331-332). If current_period_end is malformed, the user keeps paid tier indefinitely. Recommend logging a warning when datetime parsing fails so ops can spot bad rows.",
+    "/api/subscription/cancel returns 200 even if the same user hits it repeatedly (idempotent in DB but no signal to caller that it was already cancelled). Optional: include `was_already_cancelled: bool` in response for clarity.",
+    "/api/subscription/reactivate: when subscription_tier is 'free' (e.g., user already swept after period end) AND cancel_at_period_end is missing, returns 400 'not scheduled to cancel' — that's correct, but the error wording could mislead a frontend that wants to distinguish 'free user, must purchase' from 'paid user, never cancelled'. Consider returning tier in 400 body.",
+    "Sweep runs on every authenticated read via get_current_user. Fine for current scale but creates an extra users.update_one() write on the first call after expiry across every request that calls get_current_user concurrently. Not a bug; consider conditional write only when tier still paid in DB, which it already does, so this is acceptable.",
+    "/auth/session response now intentionally returns session_token in body for cross-origin Bearer auth — this is correct for the Authorization header model. Just ensure frontend stores it in localStorage (NOT sessionStorage if persistence across tabs is desired) and never logs it."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_phase3_subscription.py"
+  ],
+  "success_rate": {"backend": "100% (28/28)", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "Seeded directly into MongoDB per /app/auth_testing.md — TEST_user_*/TEST_sess_* prefix; cleaned at session end. No real Emergent OAuth needed.",
+  "seed_data_creation": "Per-test users with various tier/period_end/cancel_at_period_end combinations (free, source future, source past, pro future, pro past, source+cancel_at_period_end). Plus payment_transactions row with bogus session_id for graceful-unknown path. All cleaned up via session-scoped autouse fixture.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Phase 3 verification fully green. Test file /app/backend/tests/test_phase3_subscription.py (~370 lines, runs <5s) covers: TestExpirySweep (4 tests) — DB-persistent downgrade via /auth/me and /source/search, both paid tiers (source/pro) with past period_end downgrade, both with future period_end remain. TestSubscriptionGet (3) — auth required, free shape, paid shape. TestSubscriptionCancel (5) — auth, free=400, source 200 with tier preserved, pro 200, GET reflects flag. TestSubscriptionReactivate (4) — auth, missing-flag=400, paid+cancel reactivates and unsets, free=400. TestAuthSessionShape (2) — invalid session_id=401 + code-grep that response includes 'user' and 'session_token'. TestRegression (10) — root, retailers, guides, anonymous free gating, source/pro full unlock, bookmarks (uses user_id field, NOT anonymous_user_id — see fix in this iteration), saved-sources, /payments/checkout, /payments/status graceful unknown. Phase 1/2 test files (test_ewi_source.py, test_auth_payments_phase2.py, test_phase2_retest_fixes.py) were not rerun in this iteration; they were green in iteration_3 and no relevant code paths regressed.",
+  "rca_of_the_issue": "No bugs found. Single test failure in first run was a test-script issue: /api/bookmarks expects field name `user_id` (not `anonymous_user_id`) per server.py:546-578 + _effective_user_id helper. Fixed in test only; no backend change needed."
+}

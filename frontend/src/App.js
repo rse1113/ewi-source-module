@@ -13,6 +13,7 @@ import PricingPage from "@/pages/PricingPage";
 import Login from "@/pages/Login";
 import AuthCallback from "@/pages/AuthCallback";
 import PaymentSuccess from "@/pages/PaymentSuccess";
+import AccountPage from "@/pages/AccountPage";
 
 // Renders AuthCallback synchronously during render when URL hash contains session_id=,
 // which prevents race conditions with AuthProvider's /auth/me check.
@@ -32,6 +33,7 @@ function AppRouter() {
             <Route path="/login" element={<Login />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/payment/success" element={<PaymentSuccess />} />
+            <Route path="/account" element={<AccountPage />} />
         </Routes>
     );
 }
