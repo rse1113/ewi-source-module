@@ -1,0 +1,45 @@
+{
+  "summary": "Backend regression tests for EWI Source MVP — all 17 tests passed against the public REACT_APP_BACKEND_URL. Verified health, retailer/guide seeding (10 + 6), search scoring ranges/ordering, scoring sanity (slim/modern fit, shoes category penalty), guide-derived search, saved-sources CRUD with newest-first ordering, and bookmark CRUD with idempotency. _id never leaks in responses.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/source/search", "issue": "Persistence to sourcing_queries collection cannot be directly verified externally (no list endpoint); covered indirectly by repeated successful searches returning unique query_ids."},
+      {"endpoint": "FastAPI startup hooks", "issue": "Uses deprecated @app.on_event('startup'/'shutdown'); recommend migrating to lifespan context manager (Starlette warning)."},
+      {"endpoint": "/api/saved-sources", "issue": "DELETE returns 200 with {ok:true}; 204 No Content is more idiomatic. Non-blocking."},
+      {"endpoint": "Scoring", "issue": "fit_alignment uses default 12 only when keys missing; if a client sends an unknown fit/style value, score silently uses default — consider Pydantic enum validation."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_ewi_source.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Optional) Migrate FastAPI startup/shutdown to lifespan API to remove deprecation warnings.",
+    "(Optional) Add Pydantic Literal/Enum constraints for fit/style fields on SourceSearchRequest to reject unknown values rather than silently defaulting to 12.",
+    "(Optional) Add a GET /api/sourcing-queries (admin/debug) or echo persistence info if external verification of query persistence is desired."
+  ],
+  "critical_code_review_comments": [
+    "score_retailer is deterministic, bounded, and tests confirm sub-score ranges (price 0-25, fit 0-25, style 0-20, category 0-15, quality 0-15) and total composition.",
+    "All Mongo finds use projection {_id: 0}; saved-sources and bookmarks pop _id after insert. No ObjectId leakage.",
+    "Bookmarks idempotency works correctly — second POST with same (user_id, retailer_id) returns the existing record without duplicating.",
+    "Saved sources list correctly sorts newest-first via sort('created_at', -1).",
+    "CORS origin uses os.environ.get('CORS_ORIGINS','*').split(',') — fine for MVP but reconsider for production.",
+    "server.py is a single 583-line file; acceptable for MVP but consider splitting models/seed/routes for future maintainability if it grows."
+  ],
+  "updated_files": [
+    "/app/backend/tests/__init__.py (created, empty)",
+    "/app/backend/tests/test_ewi_source.py (created, 17 pytest cases)"
+  ],
+  "success_rate": {"backend": "100% (17/17)", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "N/A — anonymous user model; tests generate TEST_user_<uuid> on the fly.",
+  "seed_data_creation": "Test artifacts are auto-cleaned: saved-sources and bookmarks created during tests are deleted in the same test class. Retailers/guides are seeded by backend startup hook.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Run: REACT_APP_BACKEND_URL=<url> pytest /app/backend/tests/test_ewi_source.py -v. The suite is fully self-contained and idempotent. Frontend was intentionally not tested (testing_type=backend only).",
+  "rca of the issue": "No bugs found — all backend behaviors match the EWI Source spec."
+}
